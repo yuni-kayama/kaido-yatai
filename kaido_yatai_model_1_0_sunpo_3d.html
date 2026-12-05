@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAIDO Yatai Model 1.0 寸法入り3D</title>
+<!--
+  KAIDO Yatai Model 1.0 — 寸法入り 3D（数値固定）
+  2026-12 公開。形と寸法は kaido_yatai_model_1_0_3d.html と同一。図面・穴あけ図の寸法を 3D の上に重ねて示す。
+  足元の開きは、現場で測る内々と、外形の外々を示す。
+
+  Copyright (c) 2026 株式会社山川草木 / Sansensomoku Inc.
+
+  このファイル（コード）は MIT License で提供されます。
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+  図面（部材図・組立図・木取り図）は CC BY-SA 4.0 で別途配布されます。
+  本ファイルは寸法を固定した閲覧用であり、拘束式を解きません。
+-->
+<style>
+  :root{ --green:#3D6632; --green-d:#2c4a24; --parch:#F8F3EB; --ink:#333;
+         --line:#d8cdbb; --sub:#7a715f; --mark:#b8492a; --blue:#2f5d9e; color-scheme:light; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;width:100%;overflow:hidden;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+    background:#efe9dd;color:var(--ink);}
+  #app{position:fixed;inset:0;} canvas{display:block;}
+  #labels{position:fixed;inset:0;pointer-events:none;z-index:5;}
+
+  .title{position:fixed;top:14px;left:16px;z-index:10;
+    background:rgba(248,243,235,.88);backdrop-filter:blur(4px);
+    border:1px solid var(--line);border-radius:10px;padding:9px 14px;max-width:52vw;}
+  .title h1{font-size:15px;font-weight:700;color:var(--green-d);letter-spacing:.01em;}
+  .title p{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.5;}
+  .lock{display:inline-block;font-size:10px;font-weight:700;color:#fff;
+    background:var(--green);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;}
+  .lock.rc{background:var(--mark);}
+
+  .panel{position:fixed;top:14px;right:16px;z-index:10;width:250px;
+    max-height:calc(100vh - 28px);overflow-y:auto;
+    background:rgba(248,243,235,.95);backdrop-filter:blur(4px);
+    border:1px solid var(--line);border-radius:12px;padding:14px;}
+  .panel h2{font-size:11px;font-weight:700;color:var(--green-d);
+    margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:6px;}
+  .panel h2:not(:first-child){margin-top:14px;}
+
+  .foot{font-size:11px;line-height:1.6;color:#4a4338;}
+  .foot .r{display:flex;justify-content:space-between;gap:6px;margin:3px 0;align-items:baseline;}
+  .foot .r b{font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .foot .r.k b{color:var(--mark);}
+  .foot .r.c b{color:var(--blue);}
+  .foot .r span em{font-style:normal;font-size:10px;color:var(--sub);display:block;}
+  .foot p{font-size:10.5px;color:var(--sub);margin-top:6px;}
+
+  .tog{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12.5px;cursor:pointer;}
+  .tog-label{flex:1;user-select:none;}
+  .tog-label i{font-style:normal;font-size:10px;color:var(--mark);margin-left:3px;}
+  .tog input{position:absolute;opacity:0;width:0;height:0;pointer-events:none;}
+  .tog-sw{width:38px;height:21px;border-radius:21px;background:#cdbfa6;
+    position:relative;transition:background .18s;flex:0 0 auto;}
+  .tog-knob{position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;
+    background:#fff;transition:transform .18s;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+  .tog input:checked ~ .tog-sw{background:var(--green);}
+  .tog input:checked ~ .tog-sw .tog-knob{transform:translateX(17px);}
+  .tog input:focus-visible ~ .tog-sw{outline:2px solid var(--green-d);outline-offset:2px;}
+
+  .btn{width:100%;margin-top:5px;padding:8px;border:1px solid var(--green);
+    background:#fff;color:var(--green-d);border-radius:8px;font-size:12.5px;cursor:pointer;
+    font-family:inherit;transition:.15s;}
+  .btn:hover{background:var(--green);color:#fff;}
+  .btn:focus-visible{outline:2px solid var(--green-d);outline-offset:2px;}
+  .views{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px;}
+  .views .btn{margin-top:0;padding:6px 0;font-size:11.5px;}
+  .views .btn.hl{border-color:var(--mark);color:var(--mark);}
+  .views .btn.hl:hover{background:var(--mark);color:#fff;}
+
+  .lic{margin-top:14px;border-top:1px solid var(--line);padding-top:9px;
+    font-size:9.5px;color:#a49a86;line-height:1.65;}
+  .lic b{color:var(--sub);}
+
+  /* 寸法ラベル */
+  .dl{font-size:12px;font-weight:700;color:var(--mark);background:rgba(255,255,255,.9);
+    border:1px solid rgba(184,73,42,.35);border-radius:4px;padding:1px 5px;white-space:nowrap;
+    font-variant-numeric:tabular-nums;line-height:1.35;}
+  .dl small{font-size:10px;font-weight:500;color:#7a5a4a;margin-left:3px;}
+  .dl.c{color:var(--blue);border-color:rgba(47,93,158,.35);}
+  .dl.c small{color:#4f6a8f;}
+  .dl.g{color:#5a5347;border-color:rgba(90,83,71,.3);font-weight:500;font-size:11px;}
+
+  .hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;
+    font-size:11px;color:#8a8273;background:rgba(248,243,235,.7);
+    padding:5px 12px;border-radius:20px;white-space:nowrap;}
+  #err{position:fixed;inset:0;display:none;place-items:center;z-index:30;
+    background:var(--parch);padding:30px;text-align:center;font-size:13px;color:#8a4a3a;}
+  @media (max-width:820px){
+    .title{max-width:46vw;} .panel{width:200px;padding:11px;top:10px;right:10px;}
+    .hint{display:none;} .dl{font-size:10.5px;} .dl small{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){ .tog-sw,.tog-knob{transition:none;} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+
+<div class="title">
+  <h1>KAIDO Yatai Model 1.0　寸法入り3D<span class="lock">数値固定</span></h1>
+  <p>株式会社山川草木　図面と同一の寸法（単位 mm）。<br>
+     寸法はすべて現場で測れる位置で示す。</p>
+</div>
+
+<div class="panel">
+  <h2>足元の開き</h2>
+  <div class="foot">
+    <p style="margin-top:0">同じ側の前脚と後脚の、地面での開き（妻側から見たΛの裾）。脚の下端は軸に直角に切ってあるので、地面に着くのは内側の角だけで、外側の角は約10浮く。</p>
+    <div class="r k"><span>内々<em>地面に着いている内側の角どうし。巻尺で測るならここ</em></span><b>約651</b></div>
+    <div class="r k"><span>外々<em>下端の外側の角どうし（地面から約10上）。外形寸法</em></span><b>約769</b></div>
+  </div>
+
+  <h2>表示の切替</h2>
+  <label class="tog"><span class="tog-label">全体の寸法</span>
+    <input type="checkbox" id="t-dimA" checked><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">足元の開き</span>
+    <input type="checkbox" id="t-dimF" checked><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">脚の穴と角度</span>
+    <input type="checkbox" id="t-dimL" checked><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">框の穴の間隔</span>
+    <input type="checkbox" id="t-dimU"><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">竹・タープ<i>参考</i></span>
+    <input type="checkbox" id="t-cover"><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">合板パネル</span>
+    <input type="checkbox" id="t-ply" checked><span class="tog-sw"><span class="tog-knob"></span></span></label>
+
+  <h2>視点</h2>
+  <div class="views">
+    <button class="btn" id="v-iso" type="button">斜め</button>
+    <button class="btn" id="v-side" type="button">側面（妻側）</button>
+    <button class="btn" id="v-front" type="button">正面</button>
+    <button class="btn hl" id="v-foot" type="button">足元</button>
+  </div>
+
+  <div class="lic">
+    <b>寸法の基準</b>：脚の穴は脚の軸に沿って測る（上端の木口から1090、下端から810）。天板高・全高は地面からの高さ。<br>
+    <b>竹・タープは Model 1.0 の範囲外</b>（参考表示）。<br><br>
+    <b>本ファイル（コード）</b>：MIT License<br>
+    <b>図面</b>：CC BY-SA 4.0<br>
+    © 2026 株式会社山川草木
+  </div>
+</div>
+
+<div class="hint">ドラッグで回転・ホイールで拡大縮小</div>
+<div id="err">3Dの読み込みに失敗しました。ネットワーク接続（jsdelivr CDN）をご確認ください。</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+try {
+
+/* ================================================================
+   KAIDO Yatai Model 1.0 — 確定寸法（単位 mm）
+   kaido_yatai_model_1_0_3d.html と同一。このファイルは解かない。
+   ================================================================ */
+const SPEC = {
+  /* 入力 */
+  W: 1515, D: 600, legLen: 1900, legT: 36, legH: 60,
+  holeBottom: 810, tableHoleEnd: 80,
+  frameW: 30, frameH: 40, plyT: 9,
+  /* 結果 */
+  tiltDeg: 9.5969, tableH: 832.7, totalH: 1875.0, footSpan: 711.8, railLen: 1659,
+  /* 導出（組立て干渉条件） */
+  apronH: 300, apronPly: 300, apronTop: 725, apronEdge: 80, clearance: 5,
+  /* 金物 */
+  boltDia: 10, holeDia: 12, grip: 148.7, stub: 100,   // stub は描画用。図面・パネルの片側突出は約102
+  /* 参考・別途 */
+  bambooDia: 15, bambooLen: 600
+};
+const mm = v => v / 1000;   // Three.js は m で扱う
+
+/* 三角関数は定数から引くだけ。拘束式（solveTheta）は持たない */
+const tilt = SPEC.tiltDeg * Math.PI / 180;
+const cosT = Math.cos(tilt), sinT = Math.sin(tilt), tanT = Math.tan(tilt);
+
+const FULL_W = mm(SPEC.W), TABLE_D = mm(SPEC.D), halfTab = TABLE_D / 2;
+const legT = mm(SPEC.legT), legH = mm(SPEC.legH), LEGLEN = mm(SPEC.legLen);
+const railT = legT, railH = legH, railOvh = railT;      // 梁＝脚と同断面
+const plyT = mm(SPEC.plyT), fH = mm(SPEC.frameH), fW = mm(SPEC.frameW);
+const apH = mm(SPEC.apronH), apEdge = mm(SPEC.apronEdge);
+const bamR = mm(SPEC.bambooDia) / 2, bamLen = mm(SPEC.bambooLen);
+const boltDia = mm(SPEC.boltDia), stub = mm(SPEC.stub);
+
+const innerX = FULL_W / 2, legCx = innerX + legT / 2;
+const fw = (legH / 2) / cosT;                    // 脚芯→面の水平距離
+const y0 = (legH / 2) * sinT;                    // 下端内角が接地
+const halfFoot = mm(SPEC.footSpan) / 2;
+const zFront = y => halfFoot - tanT * y;
+const zIn = y => zFront(y) - fw, zOut = y => zFront(y) + fw;
+const yEndC = y0 + LEGLEN * cosT;                // 木口（軸直角）の芯高さ
+const yHole = y0 + mm(SPEC.holeBottom) * cosT;   // 天板ボルト穴
+const H = mm(SPEC.tableH);                       // 天板高
+const yTopCut = mm(SPEC.totalH);                 // 梁上端＝全高
+const yFacetBot = yTopCut - railH;               // ベベル面下端＝梁下端
+const yRail = yTopCut - railH / 2;               // 梁芯＝通しボルト
+const frCY = H - plyT - fH / 2;
+/* 幕板は導出値：上端 = 脚穴 − 框穴 − クリアランス */
+const apCY = y0 + (mm(SPEC.apronTop) - apH / 2) * cosT;
+const apCZ = zFront(apCY);
+
+/* ===== シーン ===== */
+const app = document.getElementById('app');
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xefe9dd);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .03, 100);
+const CAM0 = new THREE.Vector3(3.0, 1.75, 3.7), TARGET = new THREE.Vector3(0, 1.0, 0);
+camera.position.copy(CAM0);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+app.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(TARGET); controls.enableDamping = true; controls.dampingFactor = .08;
+controls.minDistance = 1.1; controls.maxDistance = 11; controls.maxPolarAngle = Math.PI * .5 + .04;
+controls.autoRotateSpeed = 0.9; controls.update();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9c8e72, .85));
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.05);
+sun.position.set(3.5, 5.5, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const s = 3.6; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: .5, far: 20 });
+sun.shadow.bias = -0.0004; scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(6, 48),
+  new THREE.MeshStandardMaterial({ color: 0xe4dcca, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(6, 24, 0xc9bda2, 0xd6ccb6); grid.position.y = .001; scene.add(grid);
+
+const gLegs = new THREE.Group(), gTable = new THREE.Group();
+const gCover = new THREE.Group(), gApron = new THREE.Group();
+scene.add(gLegs, gTable, gApron, gCover);
+
+const M = {
+  leg:   new THREE.MeshStandardMaterial({ color: 0xC49A4A, roughness: .85 }),
+  beam:  new THREE.MeshStandardMaterial({ color: 0x9C6B30, roughness: .8 }),
+  frame: new THREE.MeshStandardMaterial({ color: 0xC9A86A, roughness: .85 }),
+  ply:   new THREE.MeshStandardMaterial({ color: 0xDBCBA2, roughness: .95 }),
+  bamboo:new THREE.MeshStandardMaterial({ color: 0xA6B466, roughness: .6 }),
+  bolt:  new THREE.MeshStandardMaterial({ color: 0x5b5247, roughness: .4, metalness: .6 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xd8bc6e, metalness: .55, roughness: .35 }),
+  tarp:  new THREE.MeshStandardMaterial({ color: 0xC8B6A2, roughness: 1, transparent: true,
+                                          opacity: .40, side: THREE.DoubleSide }),
+};
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const shade = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+const box = (cx, cy, cz, sx, sy, sz, mat) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+  m.position.set(cx, cy, cz); return shade(m); };
+function rodMesh(p1, p2, r, mat, seg = 14) {
+  const a = V(...p1), b = V(...p2), d = new THREE.Vector3().subVectors(b, a), len = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+  m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); return shade(m); }
+function quad(p1, p2, p3, p4, mat) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(
+    [...p1, ...p2, ...p3, ...p1, ...p3, ...p4], 3));
+  g.computeVertexNormals(); return new THREE.Mesh(g, mat); }
+
+const bolts = [], plyMeshes = [], rods = [], tarps = [];
+
+/* ===== 1) 脚 ===== */
+function legMesh(sx, sz) {
+  const zBC = zFront(y0);
+  const prof = [
+    [zBC - (legH / 2) * cosT, 0],                                  // 下端 内角（接地）
+    [railT / 2, yFacetBot],                                        // 内側面→ベベル付け根
+    [railT / 2, yTopCut],                                          // ベベル面上端
+    [zFront(yEndC) + (legH / 2) * cosT, yEndC + (legH / 2) * sinT],// 木口 外角（直角）
+    [zBC + (legH / 2) * cosT, legH * sinT]                         // 下端 外角
+  ];
+  const pts = sz > 0 ? prof : prof.map(p => [-p[0], p[1]]).reverse();
+  const shp = new THREE.Shape();
+  shp.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) shp.lineTo(pts[i][0], pts[i][1]);
+  const g = new THREE.ExtrudeGeometry(shp, { depth: legT, bevelEnabled: false });
+  const m = new THREE.Mesh(g, M.leg); m.rotation.y = -Math.PI / 2;
+  m.position.x = sx * legCx + legT / 2; return shade(m); }
+for (const sx of [-1, 1]) for (const sz of [1, -1]) gLegs.add(legMesh(sx, sz));
+
+/* ===== 2) 上梁：脚のベベル面に挟み込み ===== */
+gCover.add(box(0, yRail, 0, FULL_W + 2 * legT + 2 * railOvh, railH, railT, M.beam));
+
+/* ===== 2b) 通しボルト M10：前脚→梁→後脚を水平に貫く ===== */
+const zOutB = zOut(yRail), bR = boltDia / 2;
+for (const sx of [-1, 1]) {
+  const x = sx * legCx;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(bR, bR, 2 * zOutB + 2 * stub, 12), M.brass);
+  rod.rotation.x = Math.PI / 2; rod.position.set(x, yRail, 0);
+  shade(rod); gLegs.add(rod); bolts.push(rod);
+  for (const szn of [-1, 1]) {
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(bR * 1.9, bR * 1.9, .010, 10), M.brass);
+    nut.rotation.x = Math.PI / 2; nut.position.set(x, yRail, szn * (zOutB + .007));
+    shade(nut); gLegs.add(nut); bolts.push(nut);
+    for (const sy of [-1, 1]) {
+      const wing = box(x, yRail + sy * .014, szn * (zOutB + .007), .004, .022, .009, M.brass);
+      gLegs.add(wing); bolts.push(wing); } } }
+
+/* ===== 3) 天板：合板9 ＋ 框30×40 ===== */
+const bolt = (parent, x, y, z) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(.0035, .0035, .10, 10), M.bolt);
+  m.position.set(x, y, z); m.rotation.z = Math.PI / 2;
+  shade(m); parent.add(m); bolts.push(m); };
+const ply1 = box(0, H - plyT / 2, 0, FULL_W, plyT, TABLE_D, M.ply);
+gTable.add(ply1); plyMeshes.push(ply1);
+gTable.add(box(0, frCY, halfTab - fW / 2, FULL_W, fH, fW, M.frame));            // 長框（前）1515
+gTable.add(box(0, frCY, -(halfTab - fW / 2), FULL_W, fH, fW, M.frame));         // 長框（後）1515
+for (const sx of [-1, 1])
+  gTable.add(box(sx * (innerX - fW / 2), frCY, 0, fW, fH, TABLE_D - 2 * fW, M.frame)); // 短框 540
+for (const sx of [-1, 1]) for (const sz of [zFront(frCY), -zFront(frCY)])
+  bolt(gTable, sx * innerX, frCY, sz);                                          // JCB M6×70（短框の鬼目へ）
+
+/* ===== 4) 幕板：前脚の外縁にツライチ（位置は導出値） ===== */
+const gAp = new THREE.Group();
+const apPly = mm(SPEC.apronPly);                 // 幕板合板 300：天板を取った残り（約307）から切り、上下とも框に揃える
+const ply2 = box(0, (apH - apPly) / 2, 0, FULL_W, apPly, plyT, M.ply); gAp.add(ply2); plyMeshes.push(ply2);
+const fz = -(plyT / 2 + fH / 2);
+gAp.add(box(0, apH / 2 - fW / 2, fz, FULL_W, fW, fH, M.frame));                 // 上框 1515
+gAp.add(box(0, -(apH / 2 - fW / 2), fz, FULL_W, fW, fH, M.frame));              // 下框 1515
+for (const sx of [-1, 1])
+  gAp.add(box(sx * (innerX - fW / 2), 0, fz, fW, apH - 2 * fW, fH, M.frame));   // 左右 縦框 240
+for (const sx of [-1, 1]) for (const ly of [apH / 2 - apEdge, -(apH / 2 - apEdge)])
+  bolt(gAp, sx * innerX, ly, fz);                                               // 幕板穴 645/505（框外縁から80・間隔140）
+gAp.rotation.x = Math.atan2(-tanT, 1);
+gAp.position.set(0, apCY, apCZ); gAp.translateZ(legH / 2 - plyT / 2);
+gApron.add(gAp);
+
+/* ===== 5) 竹：参考・別途（Model 1.0 の範囲外） ===== */
+const tips = [];
+for (const sx of [-1, 1]) for (const szn of [-1, 1]) {
+  const x = sx * legCx;
+  const a = [x, yRail, szn * (zOutB + .014)], b = [x, yRail, szn * (zOutB + .014 + bamLen)];
+  const r = rodMesh(a, b, bamR, M.bamboo); gCover.add(r); rods.push(r); tips.push(b); }
+
+/* ===== 6) タープ：参考・別途 ===== */
+const ridgeY = yTopCut + .004, tipY = yRail + bamR + .002;
+const ft = tips.filter(t => t[2] > 0).sort((a, b) => a[0] - b[0]);
+const bk = tips.filter(t => t[2] < 0).sort((a, b) => a[0] - b[0]);
+for (const g of [ft, bk]) {
+  const t = quad([g[0][0], ridgeY, 0], [g[1][0], ridgeY, 0],
+                 [g[1][0], tipY, g[1][2]], [g[0][0], tipY, g[0][2]], M.tarp);
+  gCover.add(t); tarps.push(t); }
+
+
+/* ================================================================
+   寸法の表示
+   ================================================================ */
+const labelRenderer = new CSS2DRenderer({ element: document.getElementById('labels') });
+labelRenderer.setSize(innerWidth, innerHeight);
+
+const RED = 0xb8492a, BLUE = 0x2f5d9e, GRAY = 0x6b6253;
+const G = { A: new THREE.Group(), F: new THREE.Group(), L: new THREE.Group(), U: new THREE.Group() };
+Object.values(G).forEach(g => scene.add(g));
+
+function addLine(g, pts, color = RED, dashed = false) {
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = dashed
+    ? new THREE.LineDashedMaterial({ color, dashSize: .014, gapSize: .009, depthTest: false, transparent: true })
+    : new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true });
+  const l = new THREE.Line(geo, mat);
+  if (dashed) l.computeLineDistances();
+  l.renderOrder = 10; g.add(l); return l; }
+const LABELS = [], DIMS = [];
+function label(g, pos, html, cls = '') {
+  const d = document.createElement('div'); d.className = 'dl ' + cls; d.innerHTML = html;
+  const o = new CSS2DObject(d); o.position.copy(pos); g.add(o);
+  o.userData.grp = g; LABELS.push(o); return o; }
+function dot(g, p, color = RED, r = .006) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8),
+    new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }));
+  m.position.copy(p); m.renderOrder = 11; g.add(m); return m; }
+/* a→b の寸法線。off だけ平行にずらし、引出線と斜めの端末記号を付ける */
+function dim(g, a, b, off, html, { color = RED, cls = '', at = .5, from = 0 } = {}) {
+  const n = off.clone().normalize();
+  const a2 = a.clone().add(off), b2 = b.clone().add(off);
+  const a1 = a.clone().add(n.clone().multiplyScalar(from)), b1 = b.clone().add(n.clone().multiplyScalar(from));
+  const objs = [];
+  objs.push(addLine(g, [a1, a2.clone().add(n.clone().multiplyScalar(.015))], color));
+  objs.push(addLine(g, [b1, b2.clone().add(n.clone().multiplyScalar(.015))], color));
+  objs.push(addLine(g, [a2, b2], color));
+  const tk = b2.clone().sub(a2).normalize().add(n).normalize().multiplyScalar(.011);
+  for (const p of [a2, b2]) objs.push(addLine(g, [p.clone().sub(tk), p.clone().add(tk)], color));
+  const l = label(g, a2.clone().lerp(b2, at), html, cls);
+  objs.push(l); l.userData.dim = true;
+  DIMS.push({ objs, a: a2, b: b2 }); return l; }
+
+/* ---------- 脚の軸の上の点（脚の下端から s m、右側 x 面） ---------- */
+const xOut = legCx + legT / 2;                       // 右側の脚の外側面
+const Pf = s => { const y = y0 + s * cosT; return V(xOut, y, zFront(y)); };   // 右前脚
+const Pr = s => { const y = y0 + s * cosT; return V(xOut, y, -zFront(y)); };  // 右後脚
+const nF = V(0, sinT, cosT);                         // 前脚の軸に直角・前向き
+
+/* ---------- A：全体の寸法 ---------- */
+const xBeamEnd = FULL_W / 2 + legT + railOvh;
+dim(G.A, V(-innerX, H, halfTab), V(innerX, H, halfTab), V(0, 0, .16), '全幅 1515 <small>ユニット</small>', { at: .62 });
+dim(G.A, V(-xBeamEnd, yTopCut, 0), V(xBeamEnd, yTopCut, 0), V(0, .13, 0), '上梁 1659');
+dim(G.A, V(-innerX, H, -halfTab), V(-innerX, H, halfTab), V(-.26, 0, 0), '奥行 600');
+dim(G.A, V(-innerX, 0, -halfTab), V(-innerX, H, -halfTab), V(-.26, 0, 0), '天板高 約833 <small>地面から天板の上面</small>');
+dim(G.A, V(-xBeamEnd, 0, 0), V(-xBeamEnd, yTopCut, 0), V(-.2, 0, 0), '全高 1875 <small>梁の上端</small>', { at: .62 });
+
+/* ---------- F：足元の開き（右側の前脚と後脚） ---------- */
+const zBC = zFront(y0);                              // 下端の中心
+const zI = zBC - (legH / 2) * cosT;                  // 内側の角（接地）
+const zO = zBC + (legH / 2) * cosT, yO = legH * sinT; // 外側の角（約10浮く）
+for (const sz of [1, -1]) {
+  dot(G.F, V(xOut, 0, sz * zI), RED, .007);
+  dot(G.F, V(xOut, yO, sz * zO), RED, .005);
+  // 下端の木口（軸に直角）を強調
+  addLine(G.F, [V(xOut, 0, sz * zI), V(xOut, yO, sz * zO)], RED);
+}
+dim(G.F, V(xOut, 0, -zI), V(xOut, 0, zI), V(0, -.07, 0), '内々 約651 <small>接地している内側の角</small>');
+dim(G.F, V(xOut, yO, -zO), V(xOut, yO, zO), V(0, -.16 - yO, 0), '外々 約769 <small>下端の外側の角・外形</small>');
+// 補足ラベルは、対応する寸法と一緒に出し入れする
+const tie = (lbl, i) => { lbl.userData.dim = true; DIMS[DIMS.length - i].objs.push(lbl); };
+tie(label(G.F, V(xOut, yO + .045, zO + .02), '外角は約10浮く', 'g'), 1);
+
+/* ---------- L：脚の穴と角度 ---------- */
+function ring(g, c, r) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(r * .55, r, 28),
+    new THREE.MeshBasicMaterial({ color: RED, side: THREE.DoubleSide }));
+  m.rotation.y = Math.PI / 2; m.position.copy(c).add(V(.0008, 0, 0)); g.add(m); }
+for (const s of [.505, .645, .81]) ring(G.L, Pf(s), .0035);
+ring(G.L, Pr(.81), .0035);
+ring(G.L, Pf(1.866), .006); ring(G.L, Pr(1.866), .006);
+// 1段目：穴の間隔（下端から追う）
+const o1 = nF.clone().multiplyScalar(.075), o2 = nF.clone().multiplyScalar(.15);
+dim(G.L, Pf(0), Pf(.505), o1, '505', { from: .03 });
+dim(G.L, Pf(.505), Pf(.645), o1, '140', { from: .03 });
+dim(G.L, Pf(.645), Pf(.81), o1, '165', { from: .03 });
+// 2段目：天板の穴（上端の木口から1090／下端から810）
+dim(G.L, Pf(0), Pf(.81), o2, '810 <small>下端から</small>', { from: .03 });
+dim(G.L, Pf(.81), Pf(LEGLEN), o2, '1090 <small>上端の木口から</small>', { from: .03 });
+label(G.L, Pf(1.866).add(V(0, .05, -.02)), 'Φ12 通しボルト', 'g');
+label(G.L, Pf(.81).add(V(0, -.035, -.075)), 'Φ7 天板', 'g');
+// 角度：右後脚の下端で、鉛直と脚の中心線のなす角
+{ const p0 = Pr(0), r = .34, pts = [];
+  addLine(G.L, [p0, p0.clone().add(V(0, r + .06, 0))], GRAY, true);
+  addLine(G.L, [p0, Pr(r + .06)], GRAY);
+  for (let i = 0; i <= 16; i++) { const a = tilt * i / 16;
+    pts.push(p0.clone().add(V(0, r * Math.cos(a), r * Math.sin(a)))); }
+  const arc = addLine(G.L, pts, RED);
+  const l = label(G.L, p0.clone().add(V(0, r + .03, .10)), '9.6° <small>測らない</small>');
+  l.userData.dim = true;
+  DIMS.push({ objs: [arc, l], a: pts[0], b: pts[pts.length - 1].clone().add(V(0, 0, .05)) }); }
+
+/* ---------- U：框の穴の間隔 ---------- */
+dim(G.U, V(innerX, frCY, -zFront(frCY)), V(innerX, frCY, zFront(frCY)), V(0, -.16, 0), '440 <small>短框の鬼目</small>');
+gAp.updateMatrixWorld(true);
+const apA = gAp.localToWorld(V(innerX, apH / 2 - apEdge, fz)), apB = gAp.localToWorld(V(innerX, -(apH / 2 - apEdge), fz));
+dim(G.U, apB, apA, V(.13, 0, 0), '140 <small>縦框の鬼目</small>');
+dim(G.U, V(-legCx, yRail, 0), V(legCx, yRail, 0), V(0, .26, 0), '1551 <small>上梁の穴の間隔</small>', { at: .38 });
+
+/* ===== UI ===== */
+const $ = id => document.getElementById(id);
+function applyToggles() {
+  G.A.visible = $('t-dimA').checked; G.F.visible = $('t-dimF').checked;
+  G.L.visible = $('t-dimL').checked; G.U.visible = $('t-dimU').checked;
+  const cv = $('t-cover').checked;
+  tarps.forEach(o => o.visible = cv); rods.forEach(o => o.visible = cv);
+  plyMeshes.forEach(o => o.visible = $('t-ply').checked); }
+for (const id of ['t-dimA', 't-dimF', 't-dimL', 't-dimU', 't-cover', 't-ply'])
+  $(id).addEventListener('change', applyToggles);
+applyToggles();
+
+const setView = (p, t) => { camera.position.copy(p); controls.target.copy(t || TARGET); controls.update(); };
+$('v-iso').addEventListener('click', () => setView(CAM0));
+$('v-side').addEventListener('click', () => setView(V(5.3, 1.0, 0), V(0, .9, 0)));
+$('v-front').addEventListener('click', () => setView(V(-.3, 1.1, 5.4), V(0, .95, 0)));
+$('v-foot').addEventListener('click', () => {
+  $('t-dimF').checked = true; applyToggles();
+  setView(V(xOut + 1.55, .32, .05), V(xOut, .02, 0)); });
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight); });
+
+/* 検算用 */
+window.__yatai = { SPEC, foot: () => ({
+  inner: 2 * zI * 1000, outer: 2 * zO * 1000, outerCornerY: yO * 1000 }) };
+
+/* 視線と平行に近い寸法（画面上で短く潰れるもの）は隠す */
+const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _mid = new THREE.Vector3();
+function cullDims() {
+  for (const d of DIMS) {
+    _pa.copy(d.a).project(camera); _pb.copy(d.b).project(camera);
+    const px = Math.hypot((_pa.x - _pb.x) * innerWidth / 2, (_pa.y - _pb.y) * innerHeight / 2);
+    // 視線に直角に置いたときの長さと比べ、斜めに潰れているものを隠す
+    const dist = camera.position.distanceTo(_mid.copy(d.a).lerp(d.b, .5));
+    const full = d.a.distanceTo(d.b) * (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360) / dist;
+    const vis = px > 24 && px / full > .4;
+    for (const o of d.objs) o.userData.on = vis; }
+  for (const d of DIMS) for (const o of d.objs) if (!o.isCSS2DObject) o.visible = o.userData.on;
+  // CSS2D ラベルは親グループの表示を見ないので、ここで合わせる
+  for (const l of LABELS) l.visible = l.userData.grp.visible && (l.userData.dim ? l.userData.on : true); }
+
+function tick() {
+  requestAnimationFrame(tick);
+  controls.update(); cullDims();
+  renderer.render(scene, camera); labelRenderer.render(scene, camera); }
+tick();
+
+} catch (err) { console.error(err); document.getElementById('err').style.display = 'grid'; }
+</script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAIDO Yatai Model 1.0 3D</title>
+<!--
+  KAIDO Yatai Model 1.0 — 3D viewer (fixed dimensions)
+  2026-12 公開。図面 kaido_yatai_model_1_0_zumen.html・穴あけ図 kaido_yatai_model_1_0_anaake.html と同一の寸法。
+
+  Copyright (c) 2026 株式会社山川草木 / Sansensomoku Inc.
+
+  このファイル（コード）は MIT License で提供されます。
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+  図面（部材図・組立図・木取り図）は CC BY-SA 4.0 で別途配布されます。
+  本ファイルは寸法を固定した閲覧用であり、拘束式を解きません。
+  寸法の導出は非公開の設計システム側にあります。
+-->
+<style>
+  :root{ --green:#3D6632; --green-d:#2c4a24; --parch:#F8F3EB; --ink:#333;
+         --line:#d8cdbb; --sub:#7a715f; --mark:#b8492a; color-scheme:light; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;width:100%;overflow:hidden;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+    background:#efe9dd;color:var(--ink);}
+  #app{position:fixed;inset:0;} canvas{display:block;}
+
+  .title{position:fixed;top:14px;left:16px;z-index:10;
+    background:rgba(248,243,235,.85);backdrop-filter:blur(4px);
+    border:1px solid var(--line);border-radius:10px;padding:9px 14px;max-width:56vw;}
+  .title h1{font-size:15px;font-weight:700;color:var(--green-d);letter-spacing:.01em;}
+  .title p{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.5;}
+  .lock{display:inline-block;font-size:10px;font-weight:700;color:#fff;
+    background:var(--green);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;}
+  .lock.rc{background:var(--mark);}
+
+  .panel{position:fixed;top:14px;right:16px;z-index:10;width:224px;
+    max-height:calc(100vh - 28px);overflow-y:auto;
+    background:rgba(248,243,235,.94);backdrop-filter:blur(4px);
+    border:1px solid var(--line);border-radius:12px;padding:14px;}
+  .panel h2{font-size:11px;font-weight:700;color:var(--green-d);
+    margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:6px;}
+  .panel h2:not(:first-child){margin-top:14px;}
+  .row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;
+    color:var(--sub);margin:4px 0;line-height:1.4;}
+  .row b{color:var(--green-d);font-weight:700;font-variant-numeric:tabular-nums;
+    white-space:nowrap;}
+  .row.derived b{color:#8a6a3a;}
+  .row.rev b{color:var(--mark);}
+  .grp{font-size:9.5px;color:#a49a86;margin:9px 0 3px;letter-spacing:.04em;}
+
+  .tog{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12.5px;cursor:pointer;}
+  .tog-label{flex:1;user-select:none;}
+  .tog-label i{font-style:normal;font-size:10px;color:var(--mark);margin-left:3px;}
+  .tog input{position:absolute;opacity:0;width:0;height:0;pointer-events:none;}
+  .tog-sw{width:38px;height:21px;border-radius:21px;background:#cdbfa6;
+    position:relative;transition:background .18s;flex:0 0 auto;}
+  .tog-knob{position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;
+    background:#fff;transition:transform .18s;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+  .tog input:checked ~ .tog-sw{background:var(--green);}
+  .tog input:checked ~ .tog-sw .tog-knob{transform:translateX(17px);}
+  .tog input:focus-visible ~ .tog-sw{outline:2px solid var(--green-d);outline-offset:2px;}
+
+  .btn{width:100%;margin-top:5px;padding:8px;border:1px solid var(--green);
+    background:#fff;color:var(--green-d);border-radius:8px;font-size:12.5px;cursor:pointer;
+    font-family:inherit;transition:.15s;}
+  .btn:hover{background:var(--green);color:#fff;}
+  .btn:focus-visible{outline:2px solid var(--green-d);outline-offset:2px;}
+  .views{display:flex;gap:5px;margin-top:8px;}
+  .views .btn{margin-top:0;padding:6px 0;font-size:11px;}
+
+  .lic{margin-top:14px;border-top:1px solid var(--line);padding-top:9px;
+    font-size:9.5px;color:#a49a86;line-height:1.65;}
+  .lic b{color:var(--sub);}
+
+  .legend{position:fixed;left:16px;bottom:16px;z-index:10;
+    background:rgba(248,243,235,.92);backdrop-filter:blur(4px);
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:11.5px;}
+  .legend h2{font-size:11px;font-weight:700;color:var(--green-d);margin-bottom:7px;}
+  .lg{display:flex;align-items:center;gap:8px;margin:5px 0;color:#5a5347;}
+  .lg i{font-style:normal;font-size:10px;color:var(--mark);}
+  .sw-chip{width:18px;height:11px;border-radius:2px;flex:0 0 auto;border:1px solid rgba(0,0,0,.12);}
+  .hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;
+    font-size:11px;color:#8a8273;background:rgba(248,243,235,.7);
+    padding:5px 12px;border-radius:20px;white-space:nowrap;}
+  #err{position:fixed;inset:0;display:none;place-items:center;z-index:30;
+    background:var(--parch);padding:30px;text-align:center;font-size:13px;color:#8a4a3a;}
+  @media (max-width:820px){
+    .title{max-width:48vw;} .panel{width:180px;padding:11px;top:10px;right:10px;}
+    .legend{display:none;} .hint{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){ .tog-sw,.tog-knob{transition:none;} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="title">
+  <h1>KAIDO Yatai Model 1.0<span class="lock">数値固定</span></h1>
+  <p>株式会社山川草木　部材図・組立図・木取り図と同一の寸法（2026-12）。<br>
+     このビューアは拘束式を解きません。すべての値は確定値です。</p>
+</div>
+
+<div class="panel">
+  <h2>確定寸法</h2>
+  <div class="grp">入力（工作の基準）</div>
+  <div class="row"><span>脚穴（上端から）</span><b>1090</b></div>
+  <div class="row"><span>脚穴（下端から）</span><b>810</b></div>
+  <div class="row"><span>框穴（外縁から）</span><b>80</b></div>
+  <div class="row"><span>全幅</span><b>1515</b></div>
+  <div class="row"><span>奥行</span><b>600</b></div>
+  <div class="row"><span>脚 実長</span><b>1900</b></div>
+  <div class="row"><span>脚・梁 断面</span><b>36×60</b></div>
+  <div class="row"><span>框 断面</span><b>30×40</b></div>
+  <div class="row"><span>合板</span><b>9</b></div>
+
+  <div class="grp">結果（穴位置から決まる）</div>
+  <div class="row derived"><span>脚角（測らない）</span><b>9.6°</b></div>
+  <div class="row derived"><span>天板高</span><b>約833</b></div>
+  <div class="row derived"><span>全高（梁上端）</span><b>1875</b></div>
+  <div class="row derived"><span>足元の開き 内々</span><b>約651</b></div>
+  <div class="row derived"><span>足元の開き 外々</span><b>約769</b></div>
+  <div class="row derived"><span>上梁 長さ</span><b>1659</b></div>
+
+  <div class="grp">導出（干渉条件から決まる）</div>
+  <div class="row derived"><span>幕板 上端</span><b>725</b></div>
+  <div class="row derived"><span>幕板 幅</span><b>300</b></div>
+  <div class="row derived"><span>幕板 穴 上/下</span><b>645 / 505</b></div>
+  <div class="row derived"><span>幕板 穴の間隔</span><b>140</b></div>
+
+  <div class="grp">金物</div>
+  <div class="row"><span>通しボルト</span><b>M10×400</b></div>
+  <div class="row"><span>貫通穴</span><b>Φ12</b></div>
+  <div class="row"><span>締め厚／突出</span><b>149 / 102</b></div>
+  <div class="row"><span>JCB</span><b>M6×70</b></div>
+  <div class="row"><span>鬼目（ツバ付き）</span><b>M6×20</b></div>
+
+  <h2>表示の切替</h2>
+  <label class="tog"><span class="tog-label">タープ<i>参考</i></span>
+    <input type="checkbox" id="t-tarp" checked><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">竹<i>参考</i></span>
+    <input type="checkbox" id="t-rod" checked><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">合板パネル</span>
+    <input type="checkbox" id="t-ply" checked><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">ボルト</span>
+    <input type="checkbox" id="t-bolt" checked><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">分解ビュー</span>
+    <input type="checkbox" id="t-explode"><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <label class="tog"><span class="tog-label">ゆっくり回転</span>
+    <input type="checkbox" id="t-spin"><span class="tog-sw"><span class="tog-knob"></span></span></label>
+  <div class="views">
+    <button class="btn" id="v-iso" type="button">斜め</button>
+    <button class="btn" id="v-side" type="button">側面</button>
+    <button class="btn" id="v-front" type="button">正面</button>
+  </div>
+  <button class="btn" id="b-reset" type="button">視点をリセット</button>
+
+  <div class="lic">
+    <b>竹・タープは Model 1.0 の範囲外</b>です。外観の参考として表示しています。強度検証を行っていません。<br><br>
+    <b>本ファイル（コード）</b>：MIT License<br>
+    <b>図面</b>：CC BY-SA 4.0<br>
+    © 2026 株式会社山川草木
+  </div>
+</div>
+
+<div class="legend">
+  <h2>部材凡例</h2>
+  <div class="lg"><span class="sw-chip" style="background:#C49A4A"></span>脚 36×60 粗材 L=1,900 ×4</div>
+  <div class="lg"><span class="sw-chip" style="background:#9C6B30"></span>上梁 36×60 粗材 L=1,659 ×1</div>
+  <div class="lg"><span class="sw-chip" style="background:#C9A86A"></span>框 30×40 流通材</div>
+  <div class="lg"><span class="sw-chip" style="background:#DBCBA2"></span>合板 9mm（天板・幕板）</div>
+  <div class="lg"><span class="sw-chip" style="background:#5b5247"></span>ボルト M10・JCB M6</div>
+  <div class="lg"><span class="sw-chip" style="background:#A6B466"></span>竹 <i>参考・別途</i></div>
+  <div class="lg"><span class="sw-chip" style="background:#C8B6A2"></span>タープ <i>参考・別途</i></div>
+</div>
+
+<div class="hint">ドラッグで回転・ホイールで拡大縮小</div>
+<div id="err">3Dの読み込みに失敗しました。ネットワーク接続（jsdelivr CDN）をご確認ください。</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+try {
+
+/* ================================================================
+   KAIDO Yatai Model 1.0 — 確定寸法（単位 mm）
+   これらは設計システムが出力した結果であり、このファイルは解かない。
+   値を書き換えると Model 1.0 ではなくなる。
+   ================================================================ */
+const SPEC = {
+  /* 入力 */
+  W: 1515, D: 600, legLen: 1900, legT: 36, legH: 60,
+  holeBottom: 810, tableHoleEnd: 80,
+  frameW: 30, frameH: 40, plyT: 9,
+  /* 結果 */
+  tiltDeg: 9.5969, tableH: 832.7, totalH: 1875.0, footSpan: 711.8, railLen: 1659,
+  /* 導出（組立て干渉条件） */
+  apronH: 300, apronPly: 300, apronTop: 725, apronEdge: 80, clearance: 5,
+  /* 金物 */
+  boltDia: 10, holeDia: 12, grip: 148.7, stub: 100,   // stub は描画用。図面・パネルの片側突出は約102
+  /* 参考・別途 */
+  bambooDia: 15, bambooLen: 600
+};
+const mm = v => v / 1000;   // Three.js は m で扱う
+
+/* 三角関数は定数から引くだけ。拘束式（solveTheta）は持たない */
+const tilt = SPEC.tiltDeg * Math.PI / 180;
+const cosT = Math.cos(tilt), sinT = Math.sin(tilt), tanT = Math.tan(tilt);
+
+const FULL_W = mm(SPEC.W), TABLE_D = mm(SPEC.D), halfTab = TABLE_D / 2;
+const legT = mm(SPEC.legT), legH = mm(SPEC.legH), LEGLEN = mm(SPEC.legLen);
+const railT = legT, railH = legH, railOvh = railT;      // 梁＝脚と同断面
+const plyT = mm(SPEC.plyT), fH = mm(SPEC.frameH), fW = mm(SPEC.frameW);
+const apH = mm(SPEC.apronH), apEdge = mm(SPEC.apronEdge);
+const bamR = mm(SPEC.bambooDia) / 2, bamLen = mm(SPEC.bambooLen);
+const boltDia = mm(SPEC.boltDia), stub = mm(SPEC.stub);
+
+const innerX = FULL_W / 2, legCx = innerX + legT / 2;
+const fw = (legH / 2) / cosT;                    // 脚芯→面の水平距離
+const y0 = (legH / 2) * sinT;                    // 下端内角が接地
+const halfFoot = mm(SPEC.footSpan) / 2;
+const zFront = y => halfFoot - tanT * y;
+const zIn = y => zFront(y) - fw, zOut = y => zFront(y) + fw;
+const yEndC = y0 + LEGLEN * cosT;                // 木口（軸直角）の芯高さ
+const yHole = y0 + mm(SPEC.holeBottom) * cosT;   // 天板ボルト穴
+const H = mm(SPEC.tableH);                       // 天板高
+const yTopCut = mm(SPEC.totalH);                 // 梁上端＝全高
+const yFacetBot = yTopCut - railH;               // ベベル面下端＝梁下端
+const yRail = yTopCut - railH / 2;               // 梁芯＝通しボルト
+const frCY = H - plyT - fH / 2;
+/* 幕板は導出値：上端 = 脚穴 − 框穴 − クリアランス */
+const apCY = y0 + (mm(SPEC.apronTop) - apH / 2) * cosT;
+const apCZ = zFront(apCY);
+
+/* ===== シーン ===== */
+const app = document.getElementById('app');
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xefe9dd);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .03, 100);
+const CAM0 = new THREE.Vector3(3.0, 1.75, 3.7), TARGET = new THREE.Vector3(0, 1.0, 0);
+camera.position.copy(CAM0);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+app.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(TARGET); controls.enableDamping = true; controls.dampingFactor = .08;
+controls.minDistance = 1.1; controls.maxDistance = 11; controls.maxPolarAngle = Math.PI * .5 + .04;
+controls.autoRotateSpeed = 0.9; controls.update();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9c8e72, .85));
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.05);
+sun.position.set(3.5, 5.5, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const s = 3.6; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: .5, far: 20 });
+sun.shadow.bias = -0.0004; scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(6, 48),
+  new THREE.MeshStandardMaterial({ color: 0xe4dcca, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(6, 24, 0xc9bda2, 0xd6ccb6); grid.position.y = .001; scene.add(grid);
+
+const gLegs = new THREE.Group(), gTable = new THREE.Group();
+const gCover = new THREE.Group(), gApron = new THREE.Group();
+scene.add(gLegs, gTable, gApron, gCover);
+
+const M = {
+  leg:   new THREE.MeshStandardMaterial({ color: 0xC49A4A, roughness: .85 }),
+  beam:  new THREE.MeshStandardMaterial({ color: 0x9C6B30, roughness: .8 }),
+  frame: new THREE.MeshStandardMaterial({ color: 0xC9A86A, roughness: .85 }),
+  ply:   new THREE.MeshStandardMaterial({ color: 0xDBCBA2, roughness: .95 }),
+  bamboo:new THREE.MeshStandardMaterial({ color: 0xA6B466, roughness: .6 }),
+  bolt:  new THREE.MeshStandardMaterial({ color: 0x5b5247, roughness: .4, metalness: .6 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xd8bc6e, metalness: .55, roughness: .35 }),
+  tarp:  new THREE.MeshStandardMaterial({ color: 0xC8B6A2, roughness: 1, transparent: true,
+                                          opacity: .40, side: THREE.DoubleSide }),
+};
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const shade = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+const box = (cx, cy, cz, sx, sy, sz, mat) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+  m.position.set(cx, cy, cz); return shade(m); };
+function rodMesh(p1, p2, r, mat, seg = 14) {
+  const a = V(...p1), b = V(...p2), d = new THREE.Vector3().subVectors(b, a), len = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+  m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); return shade(m); }
+function quad(p1, p2, p3, p4, mat) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(
+    [...p1, ...p2, ...p3, ...p1, ...p3, ...p4], 3));
+  g.computeVertexNormals(); return new THREE.Mesh(g, mat); }
+
+const bolts = [], plyMeshes = [], rods = [], tarps = [];
+
+/* ===== 1) 脚 ===== */
+function legMesh(sx, sz) {
+  const zBC = zFront(y0);
+  const prof = [
+    [zBC - (legH / 2) * cosT, 0],                                  // 下端 内角（接地）
+    [railT / 2, yFacetBot],                                        // 内側面→ベベル付け根
+    [railT / 2, yTopCut],                                          // ベベル面上端
+    [zFront(yEndC) + (legH / 2) * cosT, yEndC + (legH / 2) * sinT],// 木口 外角（直角）
+    [zBC + (legH / 2) * cosT, legH * sinT]                         // 下端 外角
+  ];
+  const pts = sz > 0 ? prof : prof.map(p => [-p[0], p[1]]).reverse();
+  const shp = new THREE.Shape();
+  shp.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) shp.lineTo(pts[i][0], pts[i][1]);
+  const g = new THREE.ExtrudeGeometry(shp, { depth: legT, bevelEnabled: false });
+  const m = new THREE.Mesh(g, M.leg); m.rotation.y = -Math.PI / 2;
+  m.position.x = sx * legCx + legT / 2; return shade(m); }
+for (const sx of [-1, 1]) for (const sz of [1, -1]) gLegs.add(legMesh(sx, sz));
+
+/* ===== 2) 上梁：脚のベベル面に挟み込み ===== */
+gCover.add(box(0, yRail, 0, FULL_W + 2 * legT + 2 * railOvh, railH, railT, M.beam));
+
+/* ===== 2b) 通しボルト M10：前脚→梁→後脚を水平に貫く ===== */
+const zOutB = zOut(yRail), bR = boltDia / 2;
+for (const sx of [-1, 1]) {
+  const x = sx * legCx;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(bR, bR, 2 * zOutB + 2 * stub, 12), M.brass);
+  rod.rotation.x = Math.PI / 2; rod.position.set(x, yRail, 0);
+  shade(rod); gLegs.add(rod); bolts.push(rod);
+  for (const szn of [-1, 1]) {
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(bR * 1.9, bR * 1.9, .010, 10), M.brass);
+    nut.rotation.x = Math.PI / 2; nut.position.set(x, yRail, szn * (zOutB + .007));
+    shade(nut); gLegs.add(nut); bolts.push(nut);
+    for (const sy of [-1, 1]) {
+      const wing = box(x, yRail + sy * .014, szn * (zOutB + .007), .004, .022, .009, M.brass);
+      gLegs.add(wing); bolts.push(wing); } } }
+
+/* ===== 3) 天板：合板9 ＋ 框30×40 ===== */
+const bolt = (parent, x, y, z) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(.0035, .0035, .10, 10), M.bolt);
+  m.position.set(x, y, z); m.rotation.z = Math.PI / 2;
+  shade(m); parent.add(m); bolts.push(m); };
+const ply1 = box(0, H - plyT / 2, 0, FULL_W, plyT, TABLE_D, M.ply);
+gTable.add(ply1); plyMeshes.push(ply1);
+gTable.add(box(0, frCY, halfTab - fW / 2, FULL_W, fH, fW, M.frame));            // 長框（前）1515
+gTable.add(box(0, frCY, -(halfTab - fW / 2), FULL_W, fH, fW, M.frame));         // 長框（後）1515
+for (const sx of [-1, 1])
+  gTable.add(box(sx * (innerX - fW / 2), frCY, 0, fW, fH, TABLE_D - 2 * fW, M.frame)); // 短框 540
+for (const sx of [-1, 1]) for (const sz of [zFront(frCY), -zFront(frCY)])
+  bolt(gTable, sx * innerX, frCY, sz);                                          // JCB M6×70（短框の鬼目へ）
+
+/* ===== 4) 幕板：前脚の外縁にツライチ（位置は導出値） ===== */
+const gAp = new THREE.Group();
+const apPly = mm(SPEC.apronPly);                 // 幕板合板 300：天板を取った残り（約307）から切り、上下とも框に揃える
+const ply2 = box(0, (apH - apPly) / 2, 0, FULL_W, apPly, plyT, M.ply); gAp.add(ply2); plyMeshes.push(ply2);
+const fz = -(plyT / 2 + fH / 2);
+gAp.add(box(0, apH / 2 - fW / 2, fz, FULL_W, fW, fH, M.frame));                 // 上框 1515
+gAp.add(box(0, -(apH / 2 - fW / 2), fz, FULL_W, fW, fH, M.frame));              // 下框 1515
+for (const sx of [-1, 1])
+  gAp.add(box(sx * (innerX - fW / 2), 0, fz, fW, apH - 2 * fW, fH, M.frame));   // 左右 縦框 240
+for (const sx of [-1, 1]) for (const ly of [apH / 2 - apEdge, -(apH / 2 - apEdge)])
+  bolt(gAp, sx * innerX, ly, fz);                                               // 幕板穴 645/505（框外縁から80・間隔140）
+gAp.rotation.x = Math.atan2(-tanT, 1);
+gAp.position.set(0, apCY, apCZ); gAp.translateZ(legH / 2 - plyT / 2);
+gApron.add(gAp);
+
+/* ===== 5) 竹：参考・別途（Model 1.0 の範囲外） ===== */
+const tips = [];
+for (const sx of [-1, 1]) for (const szn of [-1, 1]) {
+  const x = sx * legCx;
+  const a = [x, yRail, szn * (zOutB + .014)], b = [x, yRail, szn * (zOutB + .014 + bamLen)];
+  const r = rodMesh(a, b, bamR, M.bamboo); gCover.add(r); rods.push(r); tips.push(b); }
+
+/* ===== 6) タープ：参考・別途 ===== */
+const ridgeY = yTopCut + .004, tipY = yRail + bamR + .002;
+const ft = tips.filter(t => t[2] > 0).sort((a, b) => a[0] - b[0]);
+const bk = tips.filter(t => t[2] < 0).sort((a, b) => a[0] - b[0]);
+for (const g of [ft, bk]) {
+  const t = quad([g[0][0], ridgeY, 0], [g[1][0], ridgeY, 0],
+                 [g[1][0], tipY, g[1][2]], [g[0][0], tipY, g[0][2]], M.tarp);
+  gCover.add(t); tarps.push(t); }
+
+/* ===== UI ===== */
+const $ = id => document.getElementById(id);
+function applyToggles() {
+  tarps.forEach(o => o.visible = $('t-tarp').checked);
+  rods.forEach(o => o.visible = $('t-rod').checked);
+  plyMeshes.forEach(o => o.visible = $('t-ply').checked);
+  bolts.forEach(o => o.visible = $('t-bolt').checked); }
+for (const id of ['t-tarp', 't-rod', 't-ply', 't-bolt'])
+  $(id).addEventListener('change', applyToggles);
+$('t-spin').addEventListener('change', e => controls.autoRotate = e.target.checked);
+let exploded = false;
+$('t-explode').addEventListener('change', e => exploded = e.target.checked);
+applyToggles();
+
+const setView = (p, t) => { camera.position.copy(p); controls.target.copy(t || TARGET); controls.update(); };
+$('v-iso').addEventListener('click', () => setView(CAM0));
+$('v-side').addEventListener('click', () => setView(V(5.0, 1.2, 0.2)));   // 妻側（Λが見える）
+$('v-front').addEventListener('click', () => setView(V(0.2, 1.2, 5.0)));  // 幕板のある側
+$('b-reset').addEventListener('click', () => setView(CAM0));
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); });
+
+/* 検算用：幕板の穴の高さ（脚の下端から、脚軸方向 mm） */
+window.__yatai = { SPEC, apronHoles: () => {
+  const c = SPEC.apronTop - SPEC.apronH / 2, d = SPEC.apronH / 2 - SPEC.apronEdge;
+  return { top: c + d, bottom: c - d, spacing: 2 * d, apronBottom: SPEC.apronTop - SPEC.apronH,
+           clearance: SPEC.holeBottom - SPEC.apronTop - SPEC.tableHoleEnd }; } };
+
+function tick() {
+  requestAnimationFrame(tick);
+  const e = exploded ? 1 : 0;
+  const tgt = [[gTable, .30 * e, .42 * e], [gApron, 0, .55 * e], [gCover, .55 * e, 0]];
+  for (const [g, ty, tz] of tgt) {
+    g.position.y += (ty - g.position.y) * .12;
+    g.position.z += (tz - g.position.z) * .12; }
+  controls.update(); renderer.render(scene, camera); }
+tick();
+
+} catch (err) { console.error(err); document.getElementById('err').style.display = 'grid'; }
+</script>
+</body>
+</html>

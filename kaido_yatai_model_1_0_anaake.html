@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAIDO Yatai Model 1.0 穴あけ図</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+  /* 図面セット（kaido_yatai_model_1_0_zumen.html）と同じ紙面。紙に描いた図面として単一テーマで固定する */
+  :root{
+    --green:#3D6632; --green-d:#2c4a24; --green-l:#e6efe1;
+    --parch:#F8F3EB; --ink:#2a2a2a; --sub:#6b6253; --line:#c8bda8;
+    --mark:#b8492a; --hair:#9a917f; --blue:#2f5d9e; --desk:#8f8778; --paper:#fff;
+    --font:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:var(--font); background:var(--desk); color:var(--ink);
+    padding-block:16px;
+    padding-left:max(16px, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, env(safe-area-inset-right, 0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  .sheet{
+    width:210mm; max-width:100%; min-height:297mm; margin:0 auto 16px; background:var(--paper);
+    padding:13mm 13mm 16mm; position:relative;
+    box-shadow:0 2px 14px rgba(0,0,0,.28);
+    font-size:7.9pt; line-height:1.45;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
+      border-bottom:2px solid var(--green);padding-bottom:4px;}
+  .hd h1{font-size:13.5pt;font-weight:700;color:#1e1e1e;text-wrap:balance;}
+  .hd h1 em{font-style:normal;font-size:10pt;font-weight:500;color:var(--sub);margin-left:7px;}
+  .hd .meta{text-align:right;font-size:7.6pt;color:var(--sub);line-height:1.55;white-space:nowrap;}
+  .hd .meta b{color:var(--green-d);font-size:8.4pt;}
+  .hd .meta .rc{color:var(--mark);font-weight:700;}
+
+  .key{background:var(--green-l);border:1px solid #b9cfae;border-left:3px solid var(--green);border-radius:2px;
+       padding:6px 9px;font-size:8pt;line-height:1.6;color:#24381e;}
+  .key strong{color:var(--mark);font-size:9pt;}
+  .key .rv{color:var(--mark);}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:7.4pt;color:var(--sub);align-items:center;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .sw{display:inline-block;width:26px;height:0;border-top:2px solid var(--mark);}
+  .sw.thin{border-top:1px solid var(--hair);}
+  .sw.hid{border-top:1px dashed #6b6253;}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.4px solid var(--mark);background:#fff;}
+  .dot.s{border-color:var(--blue);}
+  .dot.f{width:14px;height:14px;border-width:1px;background:radial-gradient(circle,#fff 0 3px,var(--mark) 3px 4px,#fbe9e2 4px);}
+
+  .sec>h2{font-size:8.8pt;font-weight:700;color:var(--green-d);
+    border-left:3.5px solid var(--green);padding-left:6px;margin-bottom:4px;}
+  .sec>h2 em{font-style:normal;font-size:7.8pt;font-weight:400;color:var(--sub);margin-left:8px;}
+  .sec p.cap{font-size:7.3pt;color:var(--sub);margin-top:2px;}
+
+  .tw{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:7.4pt;}
+  th,td{border:1px solid var(--line);padding:2.4px 5px;vertical-align:top;text-align:left;}
+  th{background:var(--parch);font-weight:700;color:var(--green-d);font-size:7.2pt;}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  td.c{text-align:center;white-space:nowrap;}
+  td.spec{color:var(--mark);font-weight:700;font-size:8.6pt;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  tr.rv2 td{background:#fcf3ef;}
+  .cols{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;}
+  .cols>*{flex:1 1 260px;min-width:0;}
+
+  .note{background:var(--parch);border:1px solid var(--line);border-left:3px solid var(--green);
+        border-radius:2px;padding:5px 8px;font-size:7.3pt;line-height:1.6;color:#3a3a3a;}
+  .note b{color:var(--green-d);}
+  .warn{border-left-color:var(--mark);}
+  .warn b{color:var(--mark);}
+
+  svg{display:block;width:100%;height:auto;}
+  .dim{stroke:var(--hair);stroke-width:.7;fill:none;}
+  .dimtx{font-size:11px;fill:#55504a;font-family:var(--font);}
+  .lbl{font-size:11px;fill:var(--sub);font-family:var(--font);}
+  .lblb{font-size:11.5px;fill:var(--green-d);font-weight:700;font-family:var(--font);}
+  .bluet{fill:var(--blue);font-size:12px;font-weight:700;font-family:var(--font);}
+  .spc{stroke:var(--mark);stroke-width:1.6;fill:none;}
+  .spctx{font-size:14px;font-weight:700;fill:var(--mark);font-family:var(--font);}
+  .wood{fill:#f0e6d2;stroke:#5a5347;stroke-width:1.1;}
+  .wood2{fill:#e4d8be;stroke:#5a5347;stroke-width:1;}
+  .ply{fill:#f4eeda;stroke:#5a5347;stroke-width:1;}
+  .waste{fill:#ebe6dc;stroke:#a9a08c;stroke-width:.8;stroke-dasharray:3 2;}
+  .hole{fill:#fff;stroke:var(--mark);stroke-width:1.3;}
+  .holeM{fill:#fff;stroke:var(--mark);stroke-width:1.5;}
+  .holeS{fill:#fff;stroke:var(--blue);stroke-width:1.3;}
+  .funnel{fill:#fbe9e2;stroke:var(--mark);stroke-width:1;}
+  .ctr{stroke:var(--mark);stroke-width:.6;stroke-dasharray:7 2.5 1.5 2.5;fill:none;opacity:.7;}
+  .ext{stroke:var(--hair);stroke-width:.5;fill:none;}
+  .extM{stroke:var(--mark);stroke-width:.6;fill:none;stroke-dasharray:2 2;}
+  .hid{stroke:#6b6253;stroke-width:1;stroke-dasharray:4 2.5;fill:none;}
+
+  .ft{margin-top:auto;border-top:1px solid var(--line);padding-top:4px;
+    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:7pt;color:var(--sub);}
+
+  @media (max-width:520px){
+    .sheet{padding:16px 12px 18px;min-height:0;font-size:12px;}
+    .hd{flex-direction:column;align-items:flex-start;}
+    .hd .meta{text-align:left;}
+    table{font-size:11px;}
+  }
+  .narrow{max-width:86%;margin-inline:auto;}
+  .secsvg{max-width:300px;margin-inline:auto;}
+  @media print{
+    body{background:#fff;padding:0;}
+    .sheet{box-shadow:none;margin:0;width:210mm;height:296mm;min-height:0;overflow:hidden;
+           padding:10mm 12mm 7mm;gap:5px;break-after:page;page-break-after:always;}
+    .sheet.last{break-after:auto;page-break-after:auto;}
+    html,body{height:auto;margin:0;}
+    .secsvg{max-width:205px;}
+    svg[aria-label="脚上端のΦ12"]{max-width:86%;}
+    svg[aria-label="幕板下框の収納穴の詳細"]{max-width:80%;}
+    svg[aria-label="幕板下框の全体"]{max-width:88%;margin-inline:auto;}
+    .secsvg{max-width:180px;}
+  }
+  @page{size:A4;margin:0;}
+</style>
+
+<!-- ===================== 穴あけ図 1/2 ===================== -->
+<div class="sheet">
+  <div class="hd">
+    <h1>KAIDO Yatai Model 1.0<em>穴あけ図 1（脚・上梁）</em></h1>
+    <div class="meta">株式会社山川草木<br><b>穴あけ図 1/2</b>　2026-12</div>
+  </div>
+
+  <div class="key">
+    <strong>赤い太字の寸法＝Model 1.0 の仕様。</strong>穴の間隔と、脚の上端（木口）から天板用の穴までの1090。ここだけは正確に。これが合っていれば、ほかの部分の精度が多少低くても組み上がる。<br>
+    細字の「端からの寸法」は作業の便宜のためのもの。改造で変わってよい。たとえば天板の奥行を700にしても、短框の穴の間隔440が同じなら互換の範囲（組立手順は変わる）。
+  </div>
+  <div class="legend">
+    <span><i class="sw"></i>仕様（穴の間隔・脚は上端から。精度が要る）</span>
+    <span><i class="sw thin"></i>端からの寸法（作業用）</span>
+    <span><i class="dot"></i>構造の穴</span>
+    <span><i class="dot f"></i>漏斗の口（短框のみ）</span>
+    <span><i class="dot s"></i>収納の穴（構造とは無関係）</span>
+    <span><i class="sw hid"></i>ビス（穴あけしない・参考）</span>
+  </div>
+
+  <div class="sec">
+    <h2>穴径と数<em>1台あたり 33穴（＋短框の漏斗4）</em></h2>
+    <div class="tw"><table>
+      <tr><th style="width:52px;">穴径</th><th>通すもの</th><th>部材と数</th><th style="width:34px;">数</th></tr>
+      <tr><td class="c"><b>Φ7</b></td><td>JCB M6×70（脚から框の鬼目へ）</td><td>前脚 3×2本、後脚 1×2本</td><td class="c">8</td></tr>
+      <tr><td class="c"><b>Φ12</b></td><td>M10 全ネジ（脚・上梁・脚を貫く）</td><td>脚 1×4本、上梁 2</td><td class="c">6</td></tr>
+      <tr><td class="c"><b>Φ9</b></td><td>ツバ付き鬼目 M6×20 の下穴（框30を貫通）</td><td>短框 2×2本、縦框 2×2本</td><td class="c">8</td></tr>
+      <tr><td class="c"><b>面取り<br>Φ12</b></td><td>漏斗：JCB の先を鬼目へ導く。面取りビットΦ12・90°を鬼目に当たるまで入れ、鬼目の先端の縁を1mm程度削る</td><td>短框の Φ9 の脚側の口 2×2本（穴の数には含めない）</td><td class="c">4</td></tr>
+      <tr><td class="c"><b>Φ6</b></td><td>収納：JCB 8本・六角レンチ 1本（ねじ山が効いて抜けにくい）</td><td>幕板の下框 1本</td><td class="c">9</td></tr>
+      <tr><td class="c"><b>Φ12</b></td><td>収納：M10 全ネジ 2本</td><td>縦框 1本</td><td class="c">2</td></tr>
+    </table></div>
+  </div>
+
+  <div class="sec">
+    <h2>前脚　36×60 × 2本<em>60の面の中心線上に Φ7 を3つ、36方向に貫通。上端に Φ12</em></h2>
+    <svg viewBox="0 0 1010 194" role="img" aria-label="前脚の穴"><rect class="wood" x="60" y="50" width="860" height="40" rx="1"/>
+<polygon class="waste" points="920,90 893.2,90 920,83.3"/>
+<line class="ctr" x1="52" y1="70.0" x2="928" y2="70.0"/>
+<line class="extM" x1="288.6" y1="30" x2="288.6" y2="65.8"/>
+<circle class="hole" cx="288.6" cy="70.0" r="4.2"/>
+<line class="extM" x1="351.9" y1="30" x2="351.9" y2="65.8"/>
+<circle class="hole" cx="351.9" cy="70.0" r="4.2"/>
+<line class="extM" x1="426.6" y1="30" x2="426.6" y2="65.8"/>
+<circle class="hole" cx="426.6" cy="70.0" r="4.2"/>
+<line class="ext" x1="904.6" y1="40" x2="904.6" y2="63.6"/>
+<circle class="holeM" cx="904.6" cy="70.0" r="6.4"/>
+<line class="extM" x1="920" y1="30" x2="920" y2="50"/>
+<line class="spc" x1="288.6" y1="32" x2="920" y2="32"/>
+<line class="spc" x1="288.6" y1="26" x2="288.6" y2="38"/>
+<line class="spc" x1="351.9" y1="26" x2="351.9" y2="38"/>
+<line class="spc" x1="426.6" y1="26" x2="426.6" y2="38"/>
+<line class="spc" x1="920" y1="26" x2="920" y2="38"/>
+<rect x="296.3" y="11" width="48" height="17" fill="#fff"/>
+<text class="spctx" x="320.3" y="25" text-anchor="middle">140</text>
+<rect x="365.3" y="11" width="48" height="17" fill="#fff"/>
+<text class="spctx" x="389.3" y="25" text-anchor="middle">165</text>
+<rect x="649.3" y="11" width="48" height="17" fill="#fff"/>
+<text class="spctx" x="673.3" y="25" text-anchor="middle">1090</text>
+<line class="ext" x1="288.6" y1="76.0" x2="288.6" y2="116"/>
+<line class="dim" x1="60.0" y1="112" x2="288.6" y2="112"/><path class="dim" d="M60.0 108 v8 M288.6 108 v8"/><text class="dimtx" x="295.6" y="116" text-anchor="start">505　Φ7 通し（幕板）</text>
+<line class="ext" x1="351.9" y1="76.0" x2="351.9" y2="135"/>
+<line class="dim" x1="60.0" y1="131" x2="351.9" y2="131"/><path class="dim" d="M60.0 127 v8 M351.9 127 v8"/><text class="dimtx" x="358.9" y="135" text-anchor="start">645　Φ7 通し（幕板）</text>
+<line class="ext" x1="426.6" y1="76.0" x2="426.6" y2="154"/>
+<line class="dim" x1="60.0" y1="150" x2="426.6" y2="150"/><path class="dim" d="M60.0 146 v8 M426.6 146 v8"/><text class="dimtx" x="433.6" y="154" text-anchor="start">810　Φ7 通し（天板）</text>
+<line class="ext" x1="904.6" y1="76.0" x2="904.6" y2="173"/>
+<line class="dim" x1="60" y1="169" x2="904.6" y2="169"/><path class="dim" d="M60 165 v8 M904.6 165 v8"/>
+<text class="dimtx" x="911.6" y="173">1866　Φ12 芯</text>
+<path d="M60 94 l-5 9 h10 z" fill="#b8492a"/>
+<text class="lbl" x="34" y="102" text-anchor="middle">下端▼0</text>
+<text class="lbl" x="928" y="64">上端▼</text>
+<text class="lbl" x="928" y="78">（木口）</text>
+<text class="lbl" x="928" y="102">内側面</text></svg>
+    <p class="cap"><b style="color:var(--mark)">505–645 の140は、全体でいちばん精度が要る。</b>縦框の140と組になる。確認方法は穴あけ図2。</p>
+  </div>
+
+  <div class="sec">
+    <h2>後脚　36×60 × 2本<em>Φ7 は 1つだけ（上端から1090）。Φ12 は前脚と共通</em></h2>
+    <svg viewBox="0 0 1010 156" role="img" aria-label="後脚の穴"><rect class="wood" x="60" y="50" width="860" height="40" rx="1"/>
+<polygon class="waste" points="920,90 893.2,90 920,83.3"/>
+<line class="ctr" x1="52" y1="70.0" x2="928" y2="70.0"/>
+<line class="extM" x1="426.6" y1="30" x2="426.6" y2="65.8"/>
+<circle class="hole" cx="426.6" cy="70.0" r="4.2"/>
+<line class="ext" x1="904.6" y1="40" x2="904.6" y2="63.6"/>
+<circle class="holeM" cx="904.6" cy="70.0" r="6.4"/>
+<line class="extM" x1="920" y1="30" x2="920" y2="50"/>
+<line class="spc" x1="426.6" y1="32" x2="920" y2="32"/>
+<line class="spc" x1="426.6" y1="26" x2="426.6" y2="38"/>
+<line class="spc" x1="920" y1="26" x2="920" y2="38"/>
+<rect x="649.3" y="11" width="48" height="17" fill="#fff"/>
+<text class="spctx" x="673.3" y="25" text-anchor="middle">1090</text>
+<line class="ext" x1="426.6" y1="76.0" x2="426.6" y2="116"/>
+<line class="dim" x1="60.0" y1="112" x2="426.6" y2="112"/><path class="dim" d="M60.0 108 v8 M426.6 108 v8"/><text class="dimtx" x="433.6" y="116" text-anchor="start">810　Φ7 通し（天板）</text>
+<line class="ext" x1="904.6" y1="76.0" x2="904.6" y2="135"/>
+<line class="dim" x1="60" y1="131" x2="904.6" y2="131"/><path class="dim" d="M60 127 v8 M904.6 127 v8"/>
+<text class="dimtx" x="911.6" y="135">1866　Φ12 芯</text>
+<path d="M60 94 l-5 9 h10 z" fill="#b8492a"/>
+<text class="lbl" x="34" y="102" text-anchor="middle">下端▼0</text>
+<text class="lbl" x="928" y="64">上端▼</text>
+<text class="lbl" x="928" y="78">（木口）</text>
+<text class="lbl" x="928" y="102">内側面</text></svg>
+  </div>
+
+  <div class="cols">
+    <div class="sec">
+      <h2>脚の上端<em>Φ12 の位置と向き</em></h2>
+      <svg viewBox="0 0 520 244" role="img" aria-label="脚上端のΦ12"><polygon class="wood" points="35,30 410,30 410,180 233,210 35,210"/>
+<polygon class="waste" points="233,210 410,210 410,180"/>
+<line class="ctr" x1="27" y1="120" x2="424" y2="120"/>
+<line x1="233" y1="210" x2="410" y2="180" stroke="#b8492a" stroke-width="2.2"/>
+<polygon points="339.2,192.0 311.8,30 275.3,30 303.8,198.0" fill="#fbe9e2" stroke="#b8492a" stroke-width="1.2"/>
+<line x1="321.5" y1="195.0" x2="291.2" y2="16" stroke="#b8492a" stroke-width=".8" stroke-dasharray="7 2.5 1.5 2.5"/>
+<circle cx="308.8" cy="120" r="3.2" fill="#b8492a"/>
+<line class="dim" x1="308.8" y1="94" x2="410" y2="94"/>
+<path class="dim" d="M308.8 89 v10 M410 89 v10"/>
+<line class="ext" x1="308.8" y1="94" x2="308.8" y2="120"/>
+<text class="dimtx" x="359.4" y="88" text-anchor="middle">34（参考）</text>
+<text class="bluet" x="418" y="198">a＝10</text>
+<text class="bluet" x="321.5" y="230" text-anchor="middle">b＝59</text>
+<text class="lbl" x="418" y="42">木口（直角）▼</text>
+<text class="lbl" x="35" y="22">外側面</text>
+<text class="lbl" x="35" y="226">内側面</text>
+<text class="spctx" x="41" y="112">← 天板の穴：木口から1090</text>
+<text class="lbl" x="41" y="138">脚軸（60の中心）</text>
+<text class="lblb" x="41" y="176" fill="#b8492a">Φ12 貫通（M10）</text>
+<text class="lbl" x="41" y="191">ベベル面に直角＝水平</text></svg>
+      <p class="cap">Φ12 は墨付けしない。ベベル面の中央からベベル面に直角にあければ、穴は水平になり、位置はベベルで決まる（脚軸と木口から約34で交わる）。天板用 Φ7 は木口から1090で取る（Φ12芯からは1056。交点は実測できないので参考値）。加工順はベベルカット → Φ12。</p>
+    </div>
+    <div class="sec">
+      <h2>上端（木口）から追う<em>Φ7 の墨付けの基準</em></h2>
+      <div class="tw"><table>
+        <tr><th>穴</th><th style="width:60px;">上端から</th><th style="width:60px;">下端から</th></tr>
+        <tr><td>Φ12 芯（脚軸上・ベベルで決まる）</td><td class="n">34</td><td class="n">1866</td></tr>
+        <tr><td>Φ7　天板（全脚）</td><td class="spec">1090</td><td class="n">810</td></tr>
+        <tr><td>Φ7　幕板（前脚）</td><td class="n">1255</td><td class="n">645</td></tr>
+        <tr><td>Φ7　幕板（前脚）</td><td class="n">1395</td><td class="n">505</td></tr>
+      </table></div>
+      <div class="note warn" style="margin-top:6px;">
+        <b>上端（木口）から追うのが基本。</b>下端からの810でも同じ位置になるが、脚を切った長さの誤差が乗る。上端は上梁との納まり（ベベル面＝梁セイ60）で決まり動かせない。脚の長さを変える改造は接地側で行い、1090はそのまま。<br>
+        Φ7 の間隔 165・140 は、1090 の穴から順に追って取る。
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>上梁　36×60 × 1本<em>Φ12 を両端に2つ、36方向に貫通</em></h2>
+    <svg viewBox="0 0 960 113.1" role="img" aria-label="上梁の穴"><rect class="wood" x="60" y="48" width="860" height="31.1" rx="1"/>
+<line class="ctr" x1="52" y1="63.6" x2="928" y2="63.6"/>
+<line class="extM" x1="88.0" y1="30" x2="88.0" y2="57.2"/>
+<circle class="holeM" cx="88.0" cy="63.6" r="6.4"/>
+<line class="extM" x1="892.0" y1="30" x2="892.0" y2="57.2"/>
+<circle class="holeM" cx="892.0" cy="63.6" r="6.4"/>
+<line class="spc" x1="88.0" y1="32" x2="892.0" y2="32"/>
+<line class="spc" x1="88.0" y1="26" x2="88.0" y2="38"/>
+<line class="spc" x1="892.0" y1="26" x2="892.0" y2="38"/>
+<rect x="466.0" y="11" width="48" height="17" fill="#fff"/>
+<text class="spctx" x="490.0" y="25" text-anchor="middle">1551</text>
+<line class="ext" x1="88.0" y1="69.6" x2="88.0" y2="103.1"/>
+<line class="ext" x1="892.0" y1="69.6" x2="892.0" y2="103.1"/>
+<line class="dim" x1="60.0" y1="99.1" x2="88.0" y2="99.1"/><path class="dim" d="M60.0 95.1 v8 M88.0 95.1 v8"/><text class="dimtx" x="95.0" y="103.1" text-anchor="start">54</text>
+<line class="dim" x1="892.0" y1="99.1" x2="920" y2="99.1"/><path class="dim" d="M892.0 95.1 v8 M920 95.1 v8"/>
+<text class="dimtx" x="885.0" y="103.1" text-anchor="end">54</text>
+<text class="dimtx" x="490" y="103.1" text-anchor="middle">全長 1659</text>
+<text class="lbl" x="490" y="44" text-anchor="middle">セイ60の面（Φ12は36方向に貫通・高さ30の中心）</text></svg>
+    <p class="cap"><b style="color:var(--mark)">1551＝ユニットの全幅1515＋脚厚36</b>（左右の脚の芯どうしの間隔）。ユニットの幅を変える改造では、この間隔も一緒に変わる。端の54は木口割れの余白。</p>
+  </div>
+
+  <div class="ft">
+    <span>KAIDO Yatai Model 1.0　穴あけ図 1　寸法単位 mm・縮尺不同</span>
+    <span>© 2026 株式会社山川草木　CC BY-SA 4.0</span>
+  </div>
+</div>
+
+<!-- ===================== 穴あけ図 2/2 ===================== -->
+<div class="sheet last">
+  <div class="hd">
+    <h1>KAIDO Yatai Model 1.0<em>穴あけ図 2（框）</em></h1>
+    <div class="meta">株式会社山川草木<br><b>穴あけ図 2/2</b>　2026-12</div>
+  </div>
+
+  <div class="note">
+    <b>框の図はすべて「脚に当たる面（40の面）」を見た図。</b>穴は30方向に貫通し、40の中心（合板側から20）に並ぶ。上が合板側。破線は四隅の框ビス（長框から木口へ35、40方向の10と30）と合板ビス（框に23入る）で、穴はこれを避けた位置にある。
+  </div>
+
+  <div class="sec">
+    <h2>短框（天板の左右）　30×40×540 × 2本<em>鬼目の下穴 Φ9 × 2・脚側は漏斗</em></h2>
+    <div class="narrow"><svg viewBox="0 0 886.0 154.0" role="img" aria-label="短框の穴"><rect class="wood2" x="60" y="64" width="756.0" height="56.0" rx="1"/>
+<line class="ctr" x1="52" y1="92.0" x2="824.0" y2="92.0"/>
+<line class="hid" x1="60.0" y1="78.0" x2="109.0" y2="78.0"/>
+<line class="hid" x1="60.0" y1="106.0" x2="109.0" y2="106.0"/>
+<line class="hid" x1="816.0" y1="78.0" x2="767.0" y2="78.0"/>
+<line class="hid" x1="816.0" y1="106.0" x2="767.0" y2="106.0"/>
+<line class="hid" x1="270.0" y1="64" x2="270.0" y2="96.2"/>
+<line class="hid" x1="438.0" y1="64" x2="438.0" y2="96.2"/>
+<line class="hid" x1="606.0" y1="64" x2="606.0" y2="96.2"/>
+<line class="extM" x1="130.0" y1="40" x2="130.0" y2="83.6"/>
+<circle class="funnel" cx="130.0" cy="92.0" r="8.4"/>
+<circle class="holeM" cx="130.0" cy="92.0" r="6.3"/>
+<line class="extM" x1="746.0" y1="40" x2="746.0" y2="83.6"/>
+<circle class="funnel" cx="746.0" cy="92.0" r="8.4"/>
+<circle class="holeM" cx="746.0" cy="92.0" r="6.3"/>
+<line class="spc" x1="130.0" y1="42" x2="746.0" y2="42"/>
+<line class="spc" x1="130.0" y1="36" x2="130.0" y2="48"/>
+<line class="spc" x1="746.0" y1="36" x2="746.0" y2="48"/>
+<rect x="414.0" y="21" width="48" height="17" fill="#fff"/>
+<text class="spctx" x="438.0" y="35" text-anchor="middle">440</text>
+<line class="ext" x1="130.0" y1="100.4" x2="130.0" y2="144.0"/>
+<line class="ext" x1="746.0" y1="100.4" x2="746.0" y2="144.0"/>
+<line class="dim" x1="60.0" y1="140.0" x2="130.0" y2="140.0"/><path class="dim" d="M60.0 136.0 v8 M130.0 136.0 v8"/><text class="dimtx" x="137.0" y="144.0" text-anchor="start">50</text>
+<line class="dim" x1="746.0" y1="140.0" x2="816.0" y2="140.0"/><path class="dim" d="M746.0 136.0 v8 M816.0 136.0 v8"/>
+<text class="dimtx" x="739.0" y="144.0" text-anchor="end">50</text>
+<text class="dimtx" x="148.0" y="130.0" fill="#b8492a">漏斗 Φ12・90°（鬼目まで）</text>
+<line class="dim" x1="830.0" y1="64" x2="830.0" y2="120.0"/><path class="dim" d="M826.0 64 h8 M826.0 92.0 h8 M826.0 120.0 h8"/>
+<text class="dimtx" x="836.0" y="82.0">20</text>
+<text class="dimtx" x="836.0" y="110.0">20</text>
+<text class="lbl" x="828.0" y="58">合板側</text>
+<text class="lbl" x="828.0" y="134.0">裏側</text></svg></div>
+    <p class="cap">間隔440は脚の1090（Φ12芯からは1056）と組になって、脚の角度9.6°と足元の開き（内々 約651）を決める。奥行を700にする改造では短框が640、端からの寸法が100になり、440はそのまま。<b style="color:var(--mark)">漏斗：</b>この面から面取りビットΦ12（90°）を鬼目に当たるまで入れ、<b style="color:var(--mark)">鬼目の先端の縁も1mm程度削る</b>（縁が少し斜めになる程度。削りすぎて鬼目を短くしない）。面取りビットは鬼目を切削できる。縦框は加工しない。</p>
+  </div>
+
+  <div class="cols">
+    <div class="sec">
+      <h2>縦框（幕板の左右）A　30×40×240 × 1本<em>鬼目の下穴 Φ9 × 2</em></h2>
+      <svg viewBox="0 0 480.0 154.0" role="img" aria-label="縦框Aの穴"><rect class="wood2" x="60" y="64" width="336.0" height="56.0" rx="1"/>
+<line class="ctr" x1="52" y1="92.0" x2="404.0" y2="92.0"/>
+<line class="hid" x1="60.0" y1="78.0" x2="109.0" y2="78.0"/>
+<line class="hid" x1="60.0" y1="106.0" x2="109.0" y2="106.0"/>
+<line class="hid" x1="396.0" y1="78.0" x2="347.0" y2="78.0"/>
+<line class="hid" x1="396.0" y1="106.0" x2="347.0" y2="106.0"/>
+<line class="hid" x1="228.0" y1="64" x2="228.0" y2="96.2"/>
+<line class="extM" x1="130.0" y1="40" x2="130.0" y2="86.0"/>
+<circle class="holeM" cx="130.0" cy="92.0" r="6.3"/>
+<line class="extM" x1="326.0" y1="40" x2="326.0" y2="86.0"/>
+<circle class="holeM" cx="326.0" cy="92.0" r="6.3"/>
+<line class="spc" x1="130.0" y1="42" x2="326.0" y2="42"/>
+<line class="spc" x1="130.0" y1="36" x2="130.0" y2="48"/>
+<line class="spc" x1="326.0" y1="36" x2="326.0" y2="48"/>
+<rect x="204.0" y="21" width="48" height="17" fill="#fff"/>
+<text class="spctx" x="228.0" y="35" text-anchor="middle">140</text>
+<line class="ext" x1="130.0" y1="98.0" x2="130.0" y2="144.0"/>
+<line class="ext" x1="326.0" y1="98.0" x2="326.0" y2="144.0"/>
+<line class="dim" x1="60.0" y1="140.0" x2="130.0" y2="140.0"/><path class="dim" d="M60.0 136.0 v8 M130.0 136.0 v8"/><text class="dimtx" x="137.0" y="144.0" text-anchor="start">50</text>
+<line class="dim" x1="326.0" y1="140.0" x2="396.0" y2="140.0"/><path class="dim" d="M326.0 136.0 v8 M396.0 136.0 v8"/>
+<text class="dimtx" x="319.0" y="144.0" text-anchor="end">50</text>
+<line class="dim" x1="410.0" y1="64" x2="410.0" y2="120.0"/><path class="dim" d="M406.0 64 h8 M406.0 92.0 h8 M406.0 120.0 h8"/>
+<text class="dimtx" x="416.0" y="82.0">20</text>
+<text class="dimtx" x="416.0" y="110.0">20</text>
+<text class="lbl" x="408.0" y="58">合板側</text>
+<text class="lbl" x="408.0" y="134.0">裏側</text></svg>
+      <p class="cap">間隔140は前脚の505–645と同じ値でなければならない。両端から50の上下対称なので、向きを問わない。</p>
+    </div>
+    <div class="sec">
+      <h2>縦框 B（収納付き）× 1本<em>A と同じ鬼目 ＋ M10収納 Φ12 × 2</em></h2>
+      <svg viewBox="0 0 480.0 186.0" role="img" aria-label="縦框Bの穴"><rect class="wood2" x="60" y="64" width="336.0" height="56.0" rx="1"/>
+<line class="ctr" x1="52" y1="92.0" x2="404.0" y2="92.0"/>
+<line class="hid" x1="60.0" y1="78.0" x2="109.0" y2="78.0"/>
+<line class="hid" x1="60.0" y1="106.0" x2="109.0" y2="106.0"/>
+<line class="hid" x1="396.0" y1="78.0" x2="347.0" y2="78.0"/>
+<line class="hid" x1="396.0" y1="106.0" x2="347.0" y2="106.0"/>
+<line class="hid" x1="228.0" y1="64" x2="228.0" y2="96.2"/>
+<line class="extM" x1="130.0" y1="40" x2="130.0" y2="86.0"/>
+<circle class="holeM" cx="130.0" cy="92.0" r="6.3"/>
+<line class="extM" x1="326.0" y1="40" x2="326.0" y2="86.0"/>
+<circle class="holeM" cx="326.0" cy="92.0" r="6.3"/>
+<circle class="holeS" cx="193.0" cy="92.0" r="8.4"/>
+<circle class="holeS" cx="263.0" cy="92.0" r="8.4"/>
+<line class="spc" x1="130.0" y1="42" x2="326.0" y2="42"/>
+<line class="spc" x1="130.0" y1="36" x2="130.0" y2="48"/>
+<line class="spc" x1="326.0" y1="36" x2="326.0" y2="48"/>
+<rect x="204.0" y="21" width="48" height="17" fill="#fff"/>
+<text class="spctx" x="228.0" y="35" text-anchor="middle">140</text>
+<line class="ext" x1="130.0" y1="98.0" x2="130.0" y2="144.0"/>
+<line class="ext" x1="326.0" y1="98.0" x2="326.0" y2="144.0"/>
+<line class="dim" x1="60.0" y1="140.0" x2="130.0" y2="140.0"/><path class="dim" d="M60.0 136.0 v8 M130.0 136.0 v8"/><text class="dimtx" x="137.0" y="144.0" text-anchor="start">50</text>
+<line class="dim" x1="326.0" y1="140.0" x2="396.0" y2="140.0"/><path class="dim" d="M326.0 136.0 v8 M396.0 136.0 v8"/>
+<text class="dimtx" x="319.0" y="144.0" text-anchor="end">50</text>
+<line class="dim" x1="130.0" y1="162.0" x2="326.0" y2="162.0"/>
+<path class="dim" d="M130.0 158.0 v8"/>
+<path class="dim" d="M193.0 158.0 v8"/>
+<text class="dimtx" x="161.5" y="177.0" text-anchor="middle">45</text>
+<path class="dim" d="M263.0 158.0 v8"/>
+<text class="dimtx" x="228.0" y="177.0" text-anchor="middle">50</text>
+<path class="dim" d="M326.0 158.0 v8"/>
+<text class="dimtx" x="294.5" y="177.0" text-anchor="middle">45</text>
+<line class="ext" x1="193.0" y1="101.0" x2="193.0" y2="166.0"/>
+<line class="ext" x1="263.0" y1="101.0" x2="263.0" y2="166.0"/>
+<line class="dim" x1="410.0" y1="64" x2="410.0" y2="120.0"/><path class="dim" d="M406.0 64 h8 M406.0 92.0 h8 M406.0 120.0 h8"/>
+<text class="dimtx" x="416.0" y="82.0">20</text>
+<text class="dimtx" x="416.0" y="110.0">20</text>
+<text class="lbl" x="408.0" y="58">合板側</text>
+<text class="lbl" x="408.0" y="134.0">裏側</text></svg>
+      <p class="cap">収納穴は鬼目と同じ列に、両端から95・145（収納穴どうし50）。中央120の合板ビスをまたぐ位置。全ネジは外側から差し、框の内側に沿って寝かせる。脚を付けるときは抜いて使うので、付けたまま組むことはない。</p>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <b>幕板の取付（前脚の505–645と縦框の鬼目）は、全体でいちばん精度が要る。</b>2穴どうしが同時に入るのはここだけで、逃げは JCB と Φ7 のすき間（片側0.5）しかない。穴の傾きも効く（鬼目の穴が1°傾くと、JCB は脚の中で最大約1mmずれる）。<br>
+    <b>穴あけ後に確認する：</b>穴にドリル刃（縦框は Φ9、脚は Φ7）を2本差し、表裏の両面で間隔を測る（外々 − 刃径 ＝ 芯々）。両面とも <b>140±0.5</b>。鬼目は確認のあとで入れる。精度の悪いまま組むと、現場で JCB が入らない。
+  </div>
+
+  <div class="sec">
+    <h2>長框（幕板の下）　30×40×1515 × 1本<em>収納穴 Φ6 × 9。下端の面から30方向に貫通</em></h2>
+    <svg viewBox="0 0 990 102" role="img" aria-label="幕板下框の全体"><rect class="wood2" x="60" y="30" width="860" height="26" rx="1"/>
+<line class="hid" x1="85.5" y1="30" x2="85.5" y2="45"/>
+<line class="hid" x1="166.4" y1="30" x2="166.4" y2="45"/>
+<line class="hid" x1="247.3" y1="30" x2="247.3" y2="45"/>
+<line class="hid" x1="328.2" y1="30" x2="328.2" y2="45"/>
+<line class="hid" x1="409.1" y1="30" x2="409.1" y2="45"/>
+<line class="hid" x1="490.0" y1="30" x2="490.0" y2="45"/>
+<line class="hid" x1="570.9" y1="30" x2="570.9" y2="45"/>
+<line class="hid" x1="651.8" y1="30" x2="651.8" y2="45"/>
+<line class="hid" x1="732.7" y1="30" x2="732.7" y2="45"/>
+<line class="hid" x1="813.6" y1="30" x2="813.6" y2="45"/>
+<line class="hid" x1="894.5" y1="30" x2="894.5" y2="45"/>
+<circle class="holeS" cx="433.2" cy="50" r="2.6"/>
+<circle class="holeS" cx="447.4" cy="50" r="2.6"/>
+<circle class="holeS" cx="461.6" cy="50" r="2.6"/>
+<circle class="holeS" cx="475.8" cy="50" r="2.6"/>
+<circle class="holeS" cx="490.0" cy="50" r="2.6"/>
+<circle class="holeS" cx="504.2" cy="50" r="2.6"/>
+<circle class="holeS" cx="518.4" cy="50" r="2.6"/>
+<circle class="holeS" cx="532.6" cy="50" r="2.6"/>
+<circle class="holeS" cx="546.8" cy="50" r="2.6"/>
+<rect x="425.2" y="22" width="129.5" height="42" fill="none" stroke="#2f5d9e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text class="bluet" x="490.0" y="17" text-anchor="middle">詳細 →下図</text>
+<line class="dim" x1="60" y1="76" x2="920" y2="76"/><path class="dim" d="M60 72 v8 M920 72 v8 M490.0 72 v8"/>
+<text class="dimtx" x="260" y="71" text-anchor="middle">757.5</text>
+<text class="dimtx" x="720" y="71" text-anchor="middle">757.5</text>
+<text class="lbl" x="490" y="93" text-anchor="middle">全長 1515・中央にまとめる（下端の面＝外縁を見た図・縮尺は縦横で異なる）</text>
+<text class="lbl" x="930" y="40" text-anchor="start">合板側</text></svg>
+  </div>
+
+  <div class="cols">
+    <div class="sec" style="flex:1.5 1 320px;">
+      <h2>収納穴の詳細<em>下端の面を見た図</em></h2>
+      <svg viewBox="0 0 593.0 184.0" role="img" aria-label="幕板下框の収納穴の詳細"><rect class="wood2" x="70.0" y="50" width="469.0" height="56.0"/>
+<path d="M70.0 46 l-6 32.0 l6 32.0" fill="none" stroke="#a9a08c" stroke-width=".8"/>
+<line class="hid" x1="105.0" y1="50" x2="105.0" y2="82.2"/>
+<text class="lbl" x="109.0" y="44" font-size="10">ビス 615</text>
+<line class="hid" x1="304.5" y1="50" x2="304.5" y2="82.2"/>
+<text class="lbl" x="308.5" y="44" font-size="10">ビス 757.5</text>
+<line class="hid" x1="504.0" y1="50" x2="504.0" y2="82.2"/>
+<text class="lbl" x="508.0" y="44" font-size="10">ビス 900</text>
+<circle class="holeS" cx="164.5" cy="92.0" r="4.2"/>
+<circle class="holeS" cx="199.5" cy="92.0" r="4.2"/>
+<circle class="holeS" cx="234.5" cy="92.0" r="4.2"/>
+<circle class="holeS" cx="269.5" cy="92.0" r="4.2"/>
+<circle class="holeS" cx="304.5" cy="92.0" r="4.2"/>
+<circle class="holeS" cx="339.5" cy="92.0" r="4.2"/>
+<circle class="holeS" cx="374.5" cy="92.0" r="4.2"/>
+<circle class="holeS" cx="409.5" cy="92.0" r="4.2"/>
+<circle class="holeS" cx="444.5" cy="92.0" r="4.2"/>
+<circle cx="304.5" cy="92.0" r="7.5" fill="none" stroke="#2f5d9e" stroke-width="1.1"/>
+<line class="dim" x1="164.5" y1="128.0" x2="444.5" y2="128.0"/>
+<path class="dim" d="M164.5 124.0 v8"/>
+<line class="ext" x1="164.5" y1="97.0" x2="164.5" y2="132.0"/>
+<path class="dim" d="M199.5 124.0 v8"/>
+<line class="ext" x1="199.5" y1="97.0" x2="199.5" y2="132.0"/>
+<path class="dim" d="M234.5 124.0 v8"/>
+<line class="ext" x1="234.5" y1="97.0" x2="234.5" y2="132.0"/>
+<path class="dim" d="M269.5 124.0 v8"/>
+<line class="ext" x1="269.5" y1="97.0" x2="269.5" y2="132.0"/>
+<path class="dim" d="M304.5 124.0 v8"/>
+<line class="ext" x1="304.5" y1="97.0" x2="304.5" y2="132.0"/>
+<path class="dim" d="M339.5 124.0 v8"/>
+<line class="ext" x1="339.5" y1="97.0" x2="339.5" y2="132.0"/>
+<path class="dim" d="M374.5 124.0 v8"/>
+<line class="ext" x1="374.5" y1="97.0" x2="374.5" y2="132.0"/>
+<path class="dim" d="M409.5 124.0 v8"/>
+<line class="ext" x1="409.5" y1="97.0" x2="409.5" y2="132.0"/>
+<path class="dim" d="M444.5 124.0 v8"/>
+<line class="ext" x1="444.5" y1="97.0" x2="444.5" y2="132.0"/>
+<text class="dimtx" x="182.0" y="143.0" text-anchor="middle">25</text>
+<text class="dimtx" x="304.5" y="158.0" text-anchor="middle">25ピッチ × 8 ＝ 200　中央 757.5</text>
+<text class="lbl" x="164.5" y="176.0">JCB ×4</text>
+<text class="lbl" x="304.5" y="176.0" text-anchor="middle" fill="#2f5d9e">六角レンチ</text>
+<text class="lbl" x="444.5" y="176.0" text-anchor="end">JCB ×4</text>
+<line class="dim" x1="553.0" y1="50" x2="553.0" y2="106.0"/><path class="dim" d="M549.0 50 h8 M549.0 92.0 h8 M549.0 106.0 h8"/>
+<text class="dimtx" x="559.0" y="75.0">30</text>
+<text class="dimtx" x="559.0" y="103.0">10</text>
+<text class="lbl" x="4" y="62">合板側</text>
+<text class="lbl" x="4" y="104.0">裏側</text></svg>
+      <p class="cap">合板ビスが框の合板側から23まで入るので、収納穴は40の中心ではなく裏側から10に寄せる。これで中央757.5のビスとも重ならず、まとまった位置に並べられる。間隔25とこの位置は仕様ではない。</p>
+    </div>
+    <div class="sec">
+      <h2>断面<em>使うときの向き（下が外縁）</em></h2>
+      <div class="secsvg"><svg viewBox="0 0 460 302" role="img" aria-label="幕板下框の断面"><rect class="ply" x="50" y="18" width="27" height="223"/>
+<rect class="wood2" x="77" y="160" width="120" height="90"/>
+<line x1="50" y1="202" x2="146" y2="202" stroke="#3a3a3a" stroke-width="3.6" opacity=".55"/>
+<rect x="158" y="160" width="18" height="90" fill="#fbe9e2" stroke="#2f5d9e" stroke-width="1.2"/>
+<rect x="159.5" y="40" width="15" height="120" fill="none" stroke="#2f5d9e" stroke-width="1" stroke-dasharray="4 2"/>
+<rect x="146" y="250" width="42" height="9" fill="#2f5d9e" opacity=".75"/>
+<line class="dim" x1="77" y1="278" x2="197" y2="278"/><path class="dim" d="M77 274 v8 M167 274 v8 M197 274 v8"/>
+<text class="dimtx" x="122.0" y="293" text-anchor="middle">30</text>
+<text class="dimtx" x="182.0" y="293" text-anchor="middle">10</text>
+<text class="lbl" x="44" y="190" text-anchor="end" transform="rotate(-90 44 190)">合板 9（表）</text>
+<text class="lbl" x="207" y="174" fill="#2f5d9e">Φ6 通し（30）</text>
+<text class="lbl" x="207" y="189">ビス先端から約4離れる</text>
+<text class="lbl" x="207" y="214">合板ビス Φ3.8×32（框に23）</text>
+<text class="lbl" x="207" y="100" fill="#2f5d9e">JCB の軸は框の内側</text>
+<text class="lbl" x="207" y="115" fill="#2f5d9e">（裏は開いている）に出る</text>
+<text class="lbl" x="207" y="256">下端（外縁）＝頭がここに並ぶ</text></svg></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>穴の間隔一覧<em>Model 1.0 が最低限満たすべき仕様</em></h2>
+    <div class="tw"><table>
+      <tr><th>部材</th><th>穴</th><th style="width:56px;">間隔</th><th>組になる相手</th><th>決めているもの</th></tr>
+      <tr><td>前脚</td><td>Φ7 505–645</td><td class="spec">140</td><td>縦框の鬼目 140</td><td>幕板の取付</td></tr>
+      <tr><td>前脚</td><td>Φ7 645–810</td><td class="spec">165</td><td>―</td><td>組立工程1で幕板と天板が当たらない余裕（5）</td></tr>
+      <tr><td>前脚・後脚</td><td>上端（木口）– Φ7 810</td><td class="spec">1090</td><td>短框の鬼目 440</td><td>脚の角度9.6°・足元の開き（内々 約651）・天板高（Φ12芯からは1056）</td></tr>
+      <tr><td>短框</td><td>Φ9 × 2</td><td class="spec">440</td><td>脚の 1090</td><td>同上</td></tr>
+      <tr><td>縦框</td><td>Φ9 × 2</td><td class="spec">140</td><td>前脚の 140</td><td>幕板の取付</td></tr>
+      <tr><td>上梁</td><td>Φ12 × 2</td><td class="spec">1551</td><td>ユニット全幅1515＋脚厚36</td><td>左右の脚の間隔</td></tr>
+    </table></div>
+    <div class="note warn" style="margin-top:6px;">
+      <b>どこまで正確にすればよいか：</b>JCB M6 は Φ7 に対してすき間1mm、M10 は Φ12 に対して2mm。いちばん厳しいのは幕板の140（上の注意）。脚の1090と短框の440は、前後の脚が Φ12 を軸に回ることと脚のたわみで吸収され、許容が大きい。<br>
+      <b>天板の長框 2本・幕板の上框 1本は穴なし。</b>天板・幕板ユニットの全幅1515は上梁の1551と組になる。
+    </div>
+  </div>
+
+  <div class="ft">
+    <span>KAIDO Yatai Model 1.0　穴あけ図 2　寸法単位 mm・縮尺不同</span>
+    <span>© 2026 株式会社山川草木　CC BY-SA 4.0</span>
+  </div>
+</div>
