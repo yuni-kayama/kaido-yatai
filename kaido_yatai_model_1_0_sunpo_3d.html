@@ -120,8 +120,8 @@
 <div id="labels"></div>
 
 <div class="title">
-  <h1>KAIDO Yatai Model 1.0　寸法入り3D<span class="lock">数値固定</span></h1>
-  <p>株式会社山川草木　図面と同一の寸法（単位 mm）。<br>
+  <h1>KAIDO Yatai Model 1.0　寸法入り3D</h1>
+  <p>株式会社山川草木　表示している寸法はすべて図面と同じ値（単位 mm）。<br>
      寸法はすべて現場で測れる位置で示す。</p>
 </div>
 
@@ -457,7 +457,7 @@ dim(G.L, Pf(0), Pf(.505), o1, '505', { from: .03 });
 dim(G.L, Pf(.505), Pf(.645), o1, '140', { from: .03 });
 dim(G.L, Pf(.645), Pf(.81), o1, '165', { from: .03 });
 // 2段目：天板の穴（上端の木口から1090／下端から810）
-dim(G.L, Pf(0), Pf(.81), o2, '810 <small>下端から</small>', { from: .03 });
+dim(G.L, Pf(0), Pf(.81), o2, '810 <small>下端から（参考）</small>', { from: .03 });
 dim(G.L, Pf(.81), Pf(LEGLEN), o2, '1090 <small>上端の木口から</small>', { from: .03 });
 label(G.L, Pf(1.866).add(V(0, .05, -.02)), 'Φ12 通しボルト', 'g');
 label(G.L, Pf(.81).add(V(0, -.035, -.075)), 'Φ7 天板', 'g');
